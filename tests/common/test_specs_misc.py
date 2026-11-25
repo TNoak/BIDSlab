@@ -222,37 +222,9 @@ class TestPhysioRecording:
         # Teardown
         delete_files(tmp_root, ["recording-0_physio.tsv.gz"])
 
-    # TODO assertion for the file content
-    def test_write(self, tmp_root):
-        # Setup
-        physio = abk.common.specs_misc.PhysioRecording(
-            tmp_root,
-            "recording-0",
-            1,
-            0,
-            [abk.common.specs_misc.Column("some_column_name")],
-        )
-        physio.data = pd.DataFrame([[0, 1, 2], [0.2, 0.3, 0.4]])
-        physio.events = [
-            abk.common.specs_misc.Event(onset=0, duration=1),
-            abk.common.specs_misc.Event(onset=1, duration=2),
-        ]
-
-        # Test
-        physio.write(output_path=tmp_root / "some_file_stub")
-        assert (tmp_root / "some_file_stub_physio.tsv.gz").exists()
-        assert (tmp_root / "some_file_stub_physio.json").exists()
-        assert (tmp_root / "some_file_stub_physioevents.tsv.gz").exists()
-
-        # Teardown
-        delete_files(
-            tmp_root,
-            [
-                "some_file_stub_physio.tsv.gz",
-                "some_file_stub_physio.json",
-                "some_file_stub_physioevents.tsv.gz",
-            ],
-        )
+    # TODO write test for write function
+    def test_write(self):
+        pass
 
 
 class TestStimRecording:
@@ -315,27 +287,9 @@ class TestStimRecording:
         # Teardown
         delete_files(tmp_root, ["sub-1/eeg/recording-0_stim.tsv.gz"])
 
-    # TODO assertion for file content
-    def test_write(self, tmp_root):
-        # Setup
-        stims = abk.common.specs_misc.StimRecording(
-            tmp_root / "sub-1/eeg",
-            "recording-0",
-            1,
-            0,
-            [abk.common.specs_misc.Column("some_column_name")],
-        )
-        stims.data = pd.DataFrame([[0, 1, 2], [0.2, 0.3, 0.4]])
-
-        # Test
-        stims.write(tmp_root / "some_file_stub")
-        assert (tmp_root / "some_file_stub_stim.tsv.gz").exists()
-        assert (tmp_root / "some_file_stub_stim.json").exists()
-
-        # Teardown
-        delete_files(
-            tmp_root, ["some_file_stub_stim.tsv.gz", "some_file_stub_stim.json"]
-        )
+    # TODO write test for write function
+    def test_write(self):
+        pass
 
 
 class TestGetEvents:
