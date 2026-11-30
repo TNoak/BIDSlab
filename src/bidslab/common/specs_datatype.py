@@ -179,7 +179,7 @@ class Datatype:
                 for entry in value:
                     assert isinstance(entry, Mapping)  # for mypy
                     self._tasks.update(
-                        {entry.task_id: Task(base_path=self.root, **entry)}  # type: ignore[attr-defined]
+                        {entry["task_id"]: Task(base_path=self.root, **entry)}  # type: ignore[attr-defined]
                     )
             elif all(isinstance(entry, BaseTask) for entry in value):
                 self._tasks = {}
@@ -187,6 +187,8 @@ class Datatype:
                     assert isinstance(entry, BaseTask)  # for mypy
                     assert entry.task_id is not None
                     self._tasks.update({entry.task_id: entry})
+            else:
+                raise TypeError("Field `Tasks` must be a list of Task objects")
         else:
             raise TypeError("Field `Tasks` must be a list of Task objects")
 
@@ -275,7 +277,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 }
                 cls._tasks.update(
                     {
-                        "task-" + task_id: EEGTask(
+                        "task-"
+                        + task_id: EEGTask(
                             task_id="task-" + task_id,
                             task_name=task_name,
                             base_path=cls.root,
@@ -300,7 +303,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 }
                 cls._tasks.update(
                     {
-                        "task-" + task_id: IEEGTask(
+                        "task-"
+                        + task_id: IEEGTask(
                             task_id="task-" + task_id,
                             task_name=task_name,
                             base_path=cls.root,
@@ -325,7 +329,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 }
                 cls._tasks.update(
                     {
-                        "task-" + task_id: EMGTask(
+                        "task-"
+                        + task_id: EMGTask(
                             task_id="task-" + task_id,
                             task_name=task_name,
                             base_path=cls.root,
@@ -339,7 +344,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 task_name = data["task"].pop("TaskName")
                 cls._tasks.update(
                     {
-                        "task-" + task_id: MotionTask(
+                        "task-"
+                        + task_id: MotionTask(
                             task_id="task-" + task_id,
                             task_name=task_name,
                             base_path=cls.root,
