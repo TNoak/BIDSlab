@@ -268,8 +268,7 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-"
-                        + task_id: EEGTask(
+                        "task-" + task_id: EEGTask(
                             task_id="task-" + task_id,
                             base_path=cls.root,
                             datatype=cls,
@@ -283,8 +282,7 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-"
-                        + task_id: IEEGTask(
+                        "task-" + task_id: IEEGTask(
                             task_id="task-" + task_id,
                             base_path=cls.root,
                             datatype=cls,
@@ -298,8 +296,7 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-"
-                        + task_id: EMGTask(
+                        "task-" + task_id: EMGTask(
                             task_id="task-" + task_id,
                             base_path=cls.root,
                             datatype=cls,
@@ -313,8 +310,7 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-"
-                        + task_id: MotionTask(
+                        "task-" + task_id: MotionTask(
                             task_id="task-" + task_id,
                             base_path=cls.root,
                             datatype=cls,
