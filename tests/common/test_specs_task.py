@@ -19,7 +19,7 @@ PATH_TYPES = ["pathlib", "str"]
 FILE_TYPES = list(FileType)
 
 
-class TestTask:  # 39     23     16      0    29%
+class TestTask:
     def test_attribute_setting(self):
         # Setup
         args = {
