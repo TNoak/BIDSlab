@@ -974,13 +974,15 @@ def get_phenotypes_from_files(
     measurement_tools: dict[str, MutableSequence] = {}
 
     if pht_path := dataset.phenotype_path:
-        files = pht_path.iterdir()
+        files = pathlib.Path(pht_path).iterdir()
         measurement_tool_names = set()
         for file in files:
             measurement_tool_names.add(file.stem)
         for toolname in measurement_tool_names:
             measurement_columns = []
-            pht_tsv_path, pht_json_path = get_tsv_json_files(pht_path, toolname)
+            pht_tsv_path, pht_json_path = get_tsv_json_files(
+                pathlib.Path(pht_path), toolname
+            )
 
             if pht_json_path:
                 column_data = parse_json_sidecar(pht_json_path)
