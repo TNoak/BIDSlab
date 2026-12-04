@@ -432,6 +432,10 @@ class Dataset:
                     self._generated_by.append(gen_by)
             elif all(isinstance(entry, GeneratedBy) for entry in value):
                 self._generated_by = value  # type: ignore[assignment]  # mypy cannot type narrow on all()
+            else:
+                raise TypeError(
+                    "Field `GeneratedBy` must be a list of GeneratedBy objects"
+                )
         else:
             raise TypeError("Field `GeneratedBy` must be a list of GeneratedBy objects")
 
@@ -454,6 +458,10 @@ class Dataset:
                     self._source_datasets.append(SourceDataset(**entry))
             elif all(isinstance(entry, SourceDataset) for entry in value):
                 self._source_datasets = value  # type: ignore[assignment]  # mypy cannot type narrow on all()
+            else:
+                raise TypeError(
+                    "Field `SourceDatasets` must be a list of SourceDataset objects"
+                )
         else:
             raise TypeError(
                 "Field `SourceDatasets` must be a list of SourceDataset objects"
@@ -470,7 +478,7 @@ class Dataset:
             )
 
             # If no participants are found, create a default one
-            if len(self._participants) == 0:
+            if self._participants == {}:
                 self._participants.update(
                     {
                         "sub-00": Participant(
@@ -504,6 +512,10 @@ class Dataset:
                 for entry in value:
                     assert isinstance(entry, Participant)  # for mypy
                     self._participants.update({entry.participant_id: entry})
+            else:
+                raise TypeError(
+                    "Field `Participants` must be a list of Participant objects"
+                )
         else:
             raise TypeError(
                 "Field `Participants` must be a list of Participant objects"
