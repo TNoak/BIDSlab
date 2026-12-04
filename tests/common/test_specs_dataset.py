@@ -120,7 +120,7 @@ class TestDataset:
         for attr, value in args.items():
             assert getattr(ds, attr) == value
         for attr, value in args_path.items():
-            assert str(getattr(ds, attr)) == str(value)
+            assert pathlib.Path(getattr(ds, attr)).as_posix() == value.as_posix()
 
     def test_generated_by_setter_mapping(self):
         # Setup
