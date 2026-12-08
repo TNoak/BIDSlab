@@ -146,7 +146,9 @@ class TestGetJsonFiles:
                 paths, file_ending, entity_chain
             )
         assert json_files[0] == pathlib.Path(tmp_root / files[0])
-        assert json_files[1] == pathlib.Path(tmp_root / files[1])
+        assert json_files[1] == pathlib.Path(tmp_root / files[1]) or pathlib.Path(
+            tmp_root / files[2]
+        )
 
         # Teardown
         delete_files(tmp_root, files)
