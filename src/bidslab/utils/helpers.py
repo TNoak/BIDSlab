@@ -535,7 +535,6 @@ def get_next_entity_ids(
     return output_dict
 
 
-# TODO apply in modalities
 def get_json_files(
     path: pathlib.Path | Sequence[pathlib.Path],
     file_ending: str,
@@ -564,8 +563,9 @@ def get_json_files(
 
     Returns
     -------
-    pathlib.Path | None
-        List of paths to fitting JSON files, or None if no suitable file is found.
+    Sequence[pathlib.Path] | None
+        List of paths to fitting JSON files in order of highest to
+        lowest directory, or None if no suitable file is found.
 
     Warns
     -----
