@@ -105,46 +105,142 @@ class TestGetRootFiles:
             abk.utils.helpers.get_root_files(test_dataset)
 
 
-class TestGetAnyJsonFile:
-    def test_any_json_file(self, tmp_root):
+class TestGetJsonFiles:
+    def test_json_files(self, tmp_root):
         # Setup
         files = [
-            "sub-0_ses-0_task-some_run-1_scans.json",
-            "sub-0_ses-1_task-some_run-1_scans.json",
-            "sub-1_ses-0_task-some_run-1_scans.json",
-            "sub-1_ses-0_task-some_run-2_scans.json",
-            "sub-0_ses-1_task-some_run-2_scans.json",
+            "testdir/sub-0_test.json",
+            "testdir/anat/sub-0_task-0_test.json",
+            "testdir/anat/sub-0_task-1_test.json",
         ]
         make_files(tmp_root, files)
 
+        paths = [tmp_root / "testdir/anat", tmp_root / "testdir"]
+        file_ending = "test"
+        entity_chain = ["sub-0", "task-0"]
+
         # Test
-        json_path = abk.utils.helpers.get_any_json_file(
-            tmp_root, "scans", ["sub-1", "ses-0", "task-some"]
-        )
-        assert (
-            json_path == tmp_root / "sub-1_ses-0_task-some_run-1_scans.json"
-            or tmp_root / "sub-1_ses-0_task-some_run-2_scans.json"
-        )
+        json_files = abk.utils.helpers.get_json_files(paths, file_ending, entity_chain)
+        assert json_files[0] == pathlib.Path(tmp_root / files[0])
+        assert json_files[1] == pathlib.Path(tmp_root / files[1])
 
         # Teardown
         delete_files(tmp_root, files)
 
-    def test_any_json_file_no_fitting_file(self, tmp_root):
+    def test_json_files_multiple_files(self, tmp_root):
         # Setup
         files = [
-            "sub-0_ses-0_task-some_run-1_scans.json",
-            "sub-0_ses-1_task-some_run-1_scans.json",
-            "sub-1_ses-0_task-some_run-1_scans.json",
-            "sub-1_ses-0_task-some_run-2_scans.json",
-            "sub-0_ses-1_task-some_run-2_scans.json",
+            "testdir/sub-0_test.json",
+            "testdir/anat/sub-0_task-0_test.json",
+            "testdir/anat/sub-0_task-1_test.json",
         ]
         make_files(tmp_root, files)
 
+        paths = [tmp_root / "testdir/anat", tmp_root / "testdir"]
+        file_ending = "test"
+        entity_chain = ["sub-0"]
+
         # Test
-        json_path = abk.utils.helpers.get_any_json_file(
-            [tmp_root], "scans", ["sub-10", "ses-0", "task-some"]
+        with pytest.warns(abk.utils.exceptions.MultipleFilesFoundWarning):
+            json_files = abk.utils.helpers.get_json_files(
+                paths, file_ending, entity_chain
+            )
+        assert json_files[0] == pathlib.Path(tmp_root / files[0])
+        assert json_files[1] == pathlib.Path(tmp_root / files[1])
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_json_no_valid_files(self, tmp_root):
+        # Setup
+        files = ["testdir/sub-0_task-0_test.json"]
+        make_files(tmp_root, files)
+
+        paths = tmp_root / "testdir"
+        file_ending = "test"
+        entity_chain = ["sub-0", "task-1"]
+
+        # Test
+        json_files = abk.utils.helpers.get_json_files(paths, file_ending, entity_chain)
+        assert json_files is None
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+
+class TestGetFiles:
+    def test_get_files_json(self):
+        # Test
+        with pytest.warns(
+            UserWarning,
+            match=r"Use the ``get_json_files`` helper function to retrieve json files.",
+        ):
+            files = abk.utils.helpers.get_files(
+                pathlib.Path("some/path"), "json", "test", []
+            )
+        assert files is None
+
+    def test_get_files(self, tmp_root):
+        # Setup
+        files = [
+            "testdir/sub-1_test.csv",
+            "testdir/anat/sub-0_task-0_test.csv",
+            "testdir/anat/sub-0_task-0_test.edf",
+        ]
+        make_files(tmp_root, files)
+
+        paths = [tmp_root / "testdir/anat", tmp_root / "testdir"]
+        file_ending = "test"
+        entity_chain = ["sub-0", "task-0"]
+
+        # Test
+        file = abk.utils.helpers.get_files(paths, "csv", file_ending, entity_chain)
+        assert file == pathlib.Path(tmp_root / files[1])
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_get_files_multiple_files(self, tmp_root):
+        # Setup
+        files = [
+            "testdir/sub-0_test.tsv.gz",
+            "testdir/anat/sub-0_task-0_test.tsv",
+            "testdir/anat/sub-0_task-0_test.edf",
+        ]
+        make_files(tmp_root, files)
+
+        paths = [tmp_root / "testdir/anat", tmp_root / "testdir"]
+        file_ending = "test"
+        entity_chain = ["sub-0", "task-0"]
+
+        # Test
+        with pytest.warns(abk.utils.exceptions.MultipleFilesFoundWarning):
+            file = abk.utils.helpers.get_files(
+                paths, "tsv", file_ending, entity_chain, allow_compression=True
+            )
+        assert file == pathlib.Path(tmp_root / files[1])
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_get_files_no_valid_files(self, tmp_root):
+        # Setup
+        files = [
+            "testdir/sub-0_test.tsv.gz",
+            "testdir/anat/sub-0_task-0_test.tsv",
+            "testdir/anat/sub-0_task-0_test.edf",
+        ]
+        make_files(tmp_root, files)
+
+        paths = [tmp_root / "testdir/anat", tmp_root / "testdir"]
+        file_ending = "test"
+        entity_chain = ["sub-1", "task-0"]
+
+        # Test
+        file = abk.utils.helpers.get_files(
+            paths, "tsv", file_ending, entity_chain, allow_compression=True
         )
-        assert json_path is None
+        assert file is None
 
         # Teardown
         delete_files(tmp_root, files)
@@ -299,129 +395,6 @@ class TestGetTsvJsonFiles:
         )
         assert json_path is None
         assert tsv_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-
-class TestGetEdfJsonFiles:
-    def test_edf_json_files(self, tmp_root):
-        # Setup
-        files = ["example_scans.edf", "example_scans.json"]
-        make_files(tmp_root, files)
-
-        # Test
-        edf_path, json_path = abk.utils.helpers.get_edf_json_files(tmp_root, "*_scans")
-        assert edf_path == tmp_root / "example_scans.edf"
-        assert json_path == tmp_root / "example_scans.json"
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_edf_json_files_wrong_filename(self, tmp_root):
-        # Setup
-        files = ["example_scans.edf", "example_scans.json"]
-        make_files(tmp_root, files)
-
-        # Test
-        edf_path, json_path = abk.utils.helpers.get_edf_json_files(
-            tmp_root, "*wrong_name*"
-        )
-        assert edf_path is None
-        assert json_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_edf_json_files_filetype_unsupported(self, tmp_root):
-        # Setup
-        files = ["example_scans.csv"]
-        make_files(tmp_root, files)
-
-        # Test
-        with pytest.warns(FileTypeUnsupportedWarning):
-            edf_path, json_path = abk.utils.helpers.get_edf_json_files(
-                tmp_root, "*_scans"
-            )
-        assert edf_path is None
-        assert json_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_edf_json_files_multiple_tsv(self, tmp_root):
-        # Setup
-        files = ["example_scans.edf", "second_scans.edf"]
-        make_files(tmp_root, files)
-
-        # Test
-        with pytest.warns(abk.utils.exceptions.MultipleFilesFoundWarning):
-            edf_path, json_path = abk.utils.helpers.get_edf_json_files(
-                tmp_root, "*_scans"
-            )
-        assert (
-            edf_path == tmp_root / "example_scans.edf" or tmp_root / "second_scans.edf"
-        )
-        assert json_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_edf_json_files_multiple_json(self, tmp_root):
-        # Setup
-        files = ["example_scans.json", "second_scans.json"]
-        make_files(tmp_root, files)
-
-        # Test
-        with pytest.warns(abk.utils.exceptions.MultipleFilesFoundWarning):
-            edf_path, json_path = abk.utils.helpers.get_edf_json_files(
-                tmp_root, "*_scans"
-            )
-        assert edf_path is None
-        assert (
-            json_path == tmp_root / "example_scans.json"
-            or tmp_root / "second_scans.json"
-        )
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_edf_json_files_entity_chain(self, tmp_root):
-        # Setup
-        files = [
-            "sub-0_ses-0_task-someTask_scans.json",
-            "sub-0_ses-0_task-someTask_scans.edf",
-            "sub-1_ses-0_task-someTask_scans.json",
-            "sub-1_ses-0_task-someTask_scans.edf",
-        ]
-        make_files(tmp_root, files)
-
-        # Test
-        edf_path, json_path = abk.utils.helpers.get_edf_json_files(
-            tmp_root, "*_scans", ["sub-0", "ses-0", "task-someTask", "run-1"]
-        )
-        assert json_path == tmp_root / "sub-0_ses-0_task-someTask_scans.json"
-        assert edf_path == tmp_root / "sub-0_ses-0_task-someTask_scans.edf"
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_edf_json_files_entity_chain_no_suitable_files(self, tmp_root):
-        # Setup
-        files = [
-            "sub-0_ses-1_task-someTask_scans.json",
-            "sub-0_ses-1_task-someTask_scans.edf",
-            "sub-1_ses-0_task-someTask_scans.json",
-            "sub-1_ses-0_task-someTask_scans.edf",
-        ]
-        make_files(tmp_root, files)
-
-        # Test
-        edf_path, json_path = abk.utils.helpers.get_edf_json_files(
-            tmp_root, "*_scans", ["sub-0", "ses-0", "task-someTask", "run-1"]
-        )
-        assert json_path is None
-        assert edf_path is None
 
         # Teardown
         delete_files(tmp_root, files)
