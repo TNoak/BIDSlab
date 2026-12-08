@@ -41,9 +41,10 @@ from bidslab.utils.helpers import (
     add_object_to_sequence,
     append_path,
     copy_file,
+    get_files,
     get_higher_directories,
+    get_json_files,
     get_next_entity_ids,
-    get_tsv_json_files,
     load_tsv_data,
     parse_descriptive_tsv,
     parse_json_sidecar,
@@ -662,8 +663,12 @@ class PhysioRecording(Recording):
             # folders = get_higher_directories(self.root)
             # TODO check where the data file could be located
 
-            tsv_file, _ = get_tsv_json_files(
-                self.root, "*_physio", self.get_top_level_entities()
+            tsv_file = get_files(
+                self.root,
+                "tsv",
+                "physio",
+                self.get_top_level_entities(),
+                allow_compression=True,
             )
             if tsv_file:
                 self._data = load_tsv_data(path=tsv_file)
@@ -827,8 +832,12 @@ class StimRecording(Recording):
         if self._data is None:
             folders = get_higher_directories(self.root)
 
-            tsv_file, _ = get_tsv_json_files(
-                folders, "*_stim", self.get_top_level_entities()
+            tsv_file = get_files(
+                folders,
+                "tsv",
+                "stim",
+                self.get_top_level_entities(),
+                allow_compression=True,
             )
             if tsv_file:
                 self._data = load_tsv_data(path=tsv_file)
@@ -1003,7 +1012,7 @@ class Run[A: AcquisitionType](Entity):
                 entitylist = self.get_top_level_entities()
                 entitylist.append(key)
 
-                _, json_file = get_tsv_json_files(folders, "*_physio", entitylist)
+                json_file = get_json_files(folders, "physio", entitylist)
 
                 if json_file:
                     data = parse_json_sidecar(
@@ -1061,7 +1070,7 @@ class Run[A: AcquisitionType](Entity):
                 entitylist = self.get_top_level_entities()
                 entitylist.append(key)
 
-                _, json_file = get_tsv_json_files(folders, "*_stim", entitylist)
+                json_file = get_json_files(folders, "stim", entitylist)
 
                 if json_file is not None:
                     data = parse_json_sidecar(
@@ -1289,18 +1298,20 @@ def get_events_from_files(
     folders_json = get_higher_directories(base_path)
     folders_tsv = [folders_json[0], folders_json[1]]
 
-    _, json_file = get_tsv_json_files(
-        folders_json, f"*_{file_ending}", cls.get_top_level_entities()
-    )
-    tsv_file, _ = get_tsv_json_files(
-        folders_tsv, f"*_{file_ending}", cls.get_top_level_entities()
+    json_files = get_json_files(folders_json, file_ending, cls.get_top_level_entities())
+    tsv_file = get_files(
+        folders_tsv,
+        "tsv",
+        file_ending,
+        cls.get_top_level_entities(),
+        allow_compression=True,
     )
 
-    if json_file and not tsv_file:
+    if json_files and not tsv_file:
         warn("JSON file found, but no suitable TSV file available")
 
-    if json_file:
-        columns = parse_json_sidecar(json_file)
+    if json_files:
+        columns = parse_json_sidecar(json_files)
     if tsv_file:
         data = parse_descriptive_tsv(tsv_path=tsv_file)
         for event in data:

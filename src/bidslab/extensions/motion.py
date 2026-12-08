@@ -44,8 +44,9 @@ from bidslab.utils.exceptions import (
 from bidslab.utils.helpers import (
     add_object_to_sequence,
     append_path,
+    get_files,
+    get_json_files,
     get_next_entity_ids,
-    get_tsv_json_files,
     load_tsv_data,
     parse_descriptive_tsv,
     parse_json_sidecar,
@@ -421,9 +422,13 @@ class MotionRun(Run):
         # numpydoc ignore=RT01
         """Get the motion channels for this run."""
         if self._channels is None:
-            tsv_path, json_path = get_tsv_json_files(
-                self.root, "*_cahnnels", self.get_top_level_entities()
+            tsv_path = get_files(
+                self.root, "tsv", "channels", self.get_top_level_entities()
             )
+            json_path = get_json_files(
+                self.root, "channels", self.get_top_level_entities()
+            )
+
             self._channels = get_motion_channels(tsv_path=tsv_path, json_path=json_path)
         return self._channels
 
@@ -437,8 +442,8 @@ class MotionRun(Run):
         # numpydoc ignore=RT01
         """Load or return cached motion samples."""
         if self._data is None:
-            tsv_path, _ = get_tsv_json_files(
-                self.root, "*_motion", self.get_top_level_entities()
+            tsv_path = get_files(
+                self.root, "tsv", "motion", self.get_top_level_entities()
             )
             data_frame = load_tsv_data(path=tsv_path, header=None)
             column_names = {}
@@ -730,7 +735,7 @@ class MotionAcquisition(BaseAcquisition):
             for key, value in run_entities.items():
                 entities = self.get_top_level_entities()
                 entities.append(key)
-                _, json_path = get_tsv_json_files(self.root, "*_motion", entities)
+                json_path = get_json_files(self.root, "motion", entities)
 
                 if json_path:
                     data = parse_json_sidecar(
@@ -940,7 +945,7 @@ class TrackSys(Entity):
             for key, value in acquisition_entities.items():
                 entities = self.get_top_level_entities()
                 entities.append(key)
-                _, json_path = get_tsv_json_files(self.root, "*_motion", entities)
+                json_path = get_json_files(self.root, "motion", entities)
 
                 if json_path:
                     data = parse_json_sidecar(
@@ -1085,7 +1090,7 @@ class MotionTask(BaseTask):
             for key, value in tracking_systems_entities.items():
                 entities = self.get_top_level_entities()
                 entities.append(key)
-                _, json_path = get_tsv_json_files(self.root, "*_motion", entities)
+                json_path = get_json_files(self.root, "motion", entities)
 
                 if json_path:
                     data = parse_json_sidecar(
@@ -1223,7 +1228,7 @@ def get_reference_frames(reference_frames_levels: dict) -> dict[str, ReferenceFr
 
 def get_motion_channels(
     tsv_path: pathlib.Path | None,
-    json_path: pathlib.Path | None,
+    json_path: pathlib.Path | Sequence[pathlib.Path] | None,
 ) -> MutableSequence[MotionChannel]:
     """
     Build motion channel objects from BIDS ``*_channels`` files.
@@ -1279,9 +1284,10 @@ def get_motion_channels(
         for motion_channel in data:
             assert isinstance(motion_channel, dict), "Must be dicts in Generator."
 
-            reference_frame_name = motion_channel.pop("reference_frame")
+            reference_frame_name = motion_channel.pop("reference_frame", None)
             if (
-                reference_frames_dict is not None
+                reference_frame_name is not None
+                and reference_frames_dict is not None
                 and reference_frame_name in reference_frames_dict
             ):
                 reference_frame = reference_frames_dict[reference_frame_name]

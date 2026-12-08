@@ -47,10 +47,9 @@ from bidslab.utils.helpers import (
     add_object_to_sequence,
     append_path,
     copy_file,
-    get_any_json_file,
-    get_edf_json_files,
+    get_files,
+    get_json_files,
     get_next_entity_ids,
-    get_tsv_json_files,
     load_edf_data,
     parse_descriptive_tsv,
     parse_json_sidecar,
@@ -605,8 +604,11 @@ class EMGRecording(Recording):
         # numpydoc ignore=RT01
         """Return channel definitions associated with the recording."""
         if self._channels is None:
-            tsv_path, json_path = get_tsv_json_files(
-                self.root, "*_channels", self.get_top_level_entities()
+            tsv_path = get_files(
+                self.root, "tsv", "channels", self.get_top_level_entities()
+            )
+            json_path = get_json_files(
+                self.root, "channels", self.get_top_level_entities()
             )
             self._channels = get_emg_channels(tsv_path, json_path)
         return self._channels
@@ -630,8 +632,11 @@ class EMGRecording(Recording):
         # numpydoc ignore=RT01
         """Return electrode definitions associated with the recording."""
         if self._electrodes is None:
-            tsv_path, json_path = get_tsv_json_files(
-                self.root, "*_electrodes", self.get_top_level_entities()
+            tsv_path = get_files(
+                self.root, "tsv", "electrodes", self.get_top_level_entities()
+            )
+            json_path = get_json_files(
+                self.root, "electrodes", self.get_top_level_entities()
             )
             self._electrodes = get_emg_electrodes(tsv_path, json_path)
         return self._electrodes
@@ -666,7 +671,7 @@ class EMGRecording(Recording):
             for key in space_entities.keys():
                 entities = self.get_top_level_entities()
                 entities.append(key)
-                _, json_path = get_tsv_json_files(self.root, "*_coordsystem", entities)
+                json_path = get_json_files(self.root, "coordsystem", entities)
                 if json_path is not None:
                     data = parse_json_sidecar(
                         json_path, string_manipulation=to_snakecase
@@ -691,9 +696,11 @@ class EMGRecording(Recording):
         # numpydoc ignore=RT01
         """Load or return cached EMG sample data."""
         if self._data is None:
-            edf_path, _ = get_edf_json_files(
-                self.root, "*_emg", self.get_top_level_entities()
-            )
+            edf_path = get_files(self.root, "edf", "emg", self.get_top_level_entities())
+            if edf_path is None:
+                edf_path = get_files(
+                    self.root, "bdf", "emg", self.get_top_level_entities()
+                )
             if edf_path is not None:
                 data_frame = load_edf_data(path=edf_path)
                 column_names = {}
@@ -1021,7 +1028,7 @@ class EMGRun(Run):
             for key, value in recording_entities.items():
                 entities = self.get_top_level_entities()
                 entities.append(key)
-                recording_json_path = get_any_json_file(self.root, "emg", entities)
+                recording_json_path = get_json_files(self.root, "emg", entities)
                 if recording_json_path is not None:
                     recording_json_content = parse_json_sidecar(
                         recording_json_path,
@@ -1358,7 +1365,7 @@ class EMGTask(BaseTask):
 
 def get_emg_channels(
     tsv_path: pathlib.Path | None,
-    json_path: pathlib.Path | None,
+    json_path: pathlib.Path | Sequence[pathlib.Path] | None,
 ) -> MutableSequence[EMGChannel]:
     """
     Build EMG channel objects from BIDS channel TSV/JSON files.
@@ -1417,7 +1424,7 @@ def get_emg_channels(
 
 def get_emg_electrodes(
     tsv_path: pathlib.Path | None,
-    json_path: pathlib.Path | None,
+    json_path: pathlib.Path | Sequence[pathlib.Path] | None,
 ) -> MutableSequence[EMGElectrode]:
     """
     Build EMG electrode objects from BIDS electrode TSV/JSON files.

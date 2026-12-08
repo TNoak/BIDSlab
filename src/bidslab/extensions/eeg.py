@@ -47,10 +47,9 @@ from bidslab.utils.helpers import (
     add_object_to_sequence,
     append_path,
     copy_file,
-    get_any_json_file,
-    get_edf_json_files,
+    get_files,
+    get_json_files,
     get_next_entity_ids,
-    get_tsv_json_files,
     load_edf_data,
     parse_descriptive_tsv,
     parse_json_sidecar,
@@ -432,8 +431,11 @@ class EEGSpace(Entity):
         # numpydoc ignore=RT01
         """Return electrode definitions associated with the space."""
         if self._electrodes is None:
-            tsv_path, json_path = get_tsv_json_files(
-                self.root, "*_electrodes", self.get_top_level_entities()
+            tsv_path = get_files(
+                self.root, "tsv", "electrodes", self.get_top_level_entities()
+            )
+            json_path = get_json_files(
+                self.root, "electrodes", self.get_top_level_entities()
             )
             self._electrodes = get_eeg_electrodes(tsv_path, json_path)
         return self._electrodes
@@ -457,8 +459,8 @@ class EEGSpace(Entity):
         # numpydoc ignore=RT01
         """Return coordinate systems associated with the space."""
         if self._coordinate_system is None:
-            _, json_path = get_tsv_json_files(
-                self.root, "*_coordsystem", self.get_top_level_entities()
+            json_path = get_json_files(
+                self.root, "coordsystem", self.get_top_level_entities()
             )
             if json_path is not None:
                 data = parse_json_sidecar(json_path, string_manipulation=to_snakecase)
@@ -731,8 +733,11 @@ class EEGRun(Run):
         # numpydoc ignore=RT01
         """Return channel definitions associated with the run."""
         if self._channels is None:
-            tsv_path, json_path = get_tsv_json_files(
-                self.root, "*_channels", self.get_top_level_entities()
+            tsv_path = get_files(
+                self.root, "tsv", "channels", self.get_top_level_entities()
+            )
+            json_path = get_json_files(
+                self.root, "channels", self.get_top_level_entities()
             )
             self._channels = get_eeg_channels(tsv_path, json_path)
         return self._channels
@@ -756,9 +761,11 @@ class EEGRun(Run):
         # numpydoc ignore=RT01
         """Load or return cached EEG sample data."""
         if self._data is None:
-            edf_path, _ = get_edf_json_files(
-                self.root, "*_eeg", self.get_top_level_entities()
-            )
+            edf_path = get_files(self.root, "edf", "eeg", self.get_top_level_entities())
+            if edf_path is None:
+                edf_path = get_files(
+                    self.root, "bdf", "eeg", self.get_top_level_entities()
+                )
             if edf_path is not None:
                 data_frame = load_edf_data(path=edf_path)
                 column_names = {}
@@ -993,7 +1000,7 @@ class EEGAcquisition(BaseAcquisition):
             for key, value in run_entities.items():
                 entities = self.get_top_level_entities()
                 entities.append(key)
-                run_json_path = get_any_json_file(self.root, "eeg", entities)
+                run_json_path = get_json_files(self.root, "eeg", entities)
                 if run_json_path is not None:
                     run_json_content = parse_json_sidecar(
                         run_json_path,
@@ -1201,7 +1208,7 @@ class EEGTask(BaseTask):
 
 def get_eeg_channels(
     tsv_path: pathlib.Path | None,
-    json_path: pathlib.Path | None,
+    json_path: pathlib.Path | Sequence[pathlib.Path] | None,
 ) -> MutableSequence[EEGChannel]:
     """
     Build EEG channel objects from BIDS channel TSV/JSON files.
@@ -1260,7 +1267,7 @@ def get_eeg_channels(
 
 def get_eeg_electrodes(
     tsv_path: pathlib.Path | None,
-    json_path: pathlib.Path | None,
+    json_path: pathlib.Path | Sequence[pathlib.Path] | None,
 ) -> MutableSequence[EEGElectrode]:
     """
     Build EEG electrode objects from BIDS electrode TSV/JSON files.

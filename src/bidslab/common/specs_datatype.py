@@ -29,8 +29,8 @@ from bidslab.extensions.motion import MOTION_SCHEMAS, MotionTask
 from bidslab.settings import get_settings_value
 from bidslab.utils.exceptions import TopLevelEntityNotLinkedWarning
 from bidslab.utils.helpers import (
-    get_any_json_file,
     get_entity_from_file,
+    get_json_files,
     parse_json_sidecar,
     set_attr_from_dict,
     write_entities,
@@ -254,7 +254,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
     for task_id in task_ids:
         entities = cls.get_top_level_entities()
         entities.append(f"task-{task_id}")
-        json_path = get_any_json_file(cls.root, f"{cls.datatype_name}", entities)
+        # TODO check if this works with mri modalities
+        json_path = get_json_files(cls.root, f"{cls.datatype_name}", entities)
         if not json_path:
             raise FileNotFoundError
 
