@@ -31,6 +31,7 @@ from bidslab.utils.exceptions import FieldMissingError, TopLevelEntityNotLinkedW
 from bidslab.utils.helpers import (
     add_object_to_sequence,
     append_path,
+    get_files,
     get_matching_subpaths,
     get_tsv_json_files,
     parse_descriptive_tsv,
@@ -599,8 +600,8 @@ class Participant(Entity):
         # numpydoc ignore=RT01
         """Get sessions linked to the participant."""
         if not self._sessions:
-            tsv_path, _ = get_tsv_json_files(
-                self.root, f"{self.participant_id}_sessions"
+            tsv_path = get_files(
+                self.root, "tsv", "sessions", self.get_top_level_entities()
             )
             self._sessions = get_sessions_from_files(self, tsv_path=tsv_path)
 
@@ -826,6 +827,7 @@ def get_scans_from_files(
     subpaths.add(dataset_root)
 
     for dir_level in subpaths:
+        # TODO replace with the appropriate get_json_files and get_files helpers
         tsv_path, json_path = get_tsv_json_files(dir_level, "*scans")
         columns = []
 
