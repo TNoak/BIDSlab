@@ -44,6 +44,7 @@ from bidslab.utils.checks import (
 from bidslab.utils.dict_manipulation import (
     ManipulateKeysOption,
     clean_dict,
+    delete_none_from_dict,
 )
 from bidslab.utils.exceptions import (
     BadDirectoryStructureError,
@@ -145,12 +146,12 @@ def set_attr_from_dict[T](obj: T, data: dict) -> None:
 
 
 def parse_json_sidecar(
-    sidecar_path: pathlib.Path,
+    sidecar_path: pathlib.Path | Sequence[pathlib.Path],
     schemas: dict[str, set[str]] | None = None,
     string_manipulation: Callable[[str], str] | None = None,
 ) -> dict:
     """
-    Parse a BIDS JSON sidecar file into one or multiple dictionaries.
+    Parse a BIDS JSON sidecars file into dictionaries using the inheritance principle.
 
     JSON sidecars in BIDS datasets typically store acquisition metadata,
     coordinate-system descriptions, channel annotations, or other structured
@@ -162,8 +163,9 @@ def parse_json_sidecar(
 
     Parameters
     ----------
-    sidecar_path : pathlib.Path
-        Path to the JSON sidecar file. The path is expected to point to a readable
+    sidecar_path : pathlib.Path | Sequence[pathlib.Path]
+        Path or list of Paths to the JSON sidecar file(s).
+        The path is expected to point to a readable
         UTF-8 encoded ``.json`` file.
     schemas : dict[str, set[str]] | None
         Dictionary of keywords and their respective schema.
@@ -173,9 +175,10 @@ def parse_json_sidecar(
     Returns
     -------
     dict
-        Parsed JSON content as a Python dictionary, when schemas is None, or
+        Parsed JSON content as a Python dictionary when schemas is None, or
         nested dictionaries following the given schemas with the remaining keys
         not used in the schemas in ``rest``.
+        This method implements the BIDS inheritance principle.
 
     Raises
     ------
@@ -205,26 +208,44 @@ def parse_json_sidecar(
     >>> metadata["SamplingFrequency"]
     1000
     """
-    with sidecar_path.open("r", encoding="utf-8") as f:
-        input_dict = json.load(f)
-    if string_manipulation is not None:
-        manipulated_dict = {
-            string_manipulation(key): value for key, value in input_dict.items()
-        }
-    else:
-        manipulated_dict = input_dict
+    output_dict: dict
     if schemas is None:
-        return manipulated_dict
+        output_dict = {}
+    else:
+        output_dict = {}
+        for key in schemas.keys():
+            output_dict[key] = {}
+        output_dict["rest"] = {}
 
-    output_dicts = {}
-    # fill each schema, None if key does not exist
-    for key, schema in schemas.items():
-        output_dicts[key] = {k: manipulated_dict.pop(k, None) for k in schema}
+    if isinstance(sidecar_path, pathlib.Path):
+        paths = [sidecar_path]
+    else:
+        paths = list(sidecar_path)
 
-    # add the rest
-    output_dicts["rest"] = manipulated_dict
+    for path in paths:
+        with path.open("r", encoding="utf-8") as f:
+            input_dict = json.load(f)
+        if string_manipulation is not None:
+            manipulated_dict = {
+                string_manipulation(key): value for key, value in input_dict.items()
+            }
+        else:
+            manipulated_dict = input_dict
 
-    return output_dicts
+        if schemas is None:
+            output_dict.update(manipulated_dict)
+
+        else:
+            # update each schema, remove none
+            for key, schema in schemas.items():
+                item = {k: manipulated_dict.pop(k, None) for k in schema}
+                item = delete_none_from_dict(item)
+                output_dict[key].update(item)
+
+            # add the rest
+            output_dict["rest"].update(manipulated_dict)
+
+    return output_dict
 
 
 def parse_descriptive_tsv(tsv_path: pathlib.Path) -> Iterator[dict]:
@@ -514,26 +535,28 @@ def get_next_entity_ids(
     return output_dict
 
 
-def get_any_json_file(
+# TODO apply in modalities
+def get_json_files(
     path: pathlib.Path | Sequence[pathlib.Path],
-    file_name: str,
+    file_ending: str,
     entity_chain: Sequence[str],
-) -> pathlib.Path | None:
+) -> Sequence[pathlib.Path] | None:
     """
-    Locate JSON companion for a non complete list of entity ids.
+    Locate JSON companion files for a (partial) list of entity ids.
 
     Many BIDS tabular resources are stored as ``.tsv`` or ``.tsv.gz`` files with an
     optional sidecar JSON file that describes columns, units, or acquisition
-    metadata. This helper scans one or multiple directories and returns a file, where
-    all the entities that appear both within the filename and entity chain must match.
-    This helper should be used when looking up files containing common fields that
-    are not affected by lower entities, like Task information.
+    metadata. This helper scans one or multiple directories and returns a list of
+    files, where all the entities that appear both within the filename and entity
+    chain must match. This helper returns the first suitable file in each directory
+    level. Therefore the inheritance principle is adhered to.
 
     Parameters
     ----------
     path : pathlib.Path | Sequence[pathlib.Path]
         Directories in which the companion files should be searched.
-    file_name : str
+        Assumes that the lowest directory appears first in the sequence.
+    file_ending : str
         Shared file name stem without extension, for example ``"motion"``.
     entity_chain : Sequence[str]
         Sequence containing all entity ids that the searched file
@@ -542,7 +565,12 @@ def get_any_json_file(
     Returns
     -------
     pathlib.Path | None
-        Path to a fitting JSON file, or None if no suitable file is found.
+        List of paths to fitting JSON files, or None if no suitable file is found.
+
+    Warns
+    -----
+    MultipleFilesFoundWarning
+        Emitted when multiple supported JSON files are found in one directory level.
 
     See Also
     --------
@@ -551,12 +579,110 @@ def get_any_json_file(
     :py:func:`get_tsv_json_files`
         Function to retrieve TSV and JSON filenames where all entities
         within the filename must appear in the entity chain.
+    :py:func:`get_higher_directories`
+        Retrieve the directory levels up to the dataset root.
+    """
+    output_paths = []
+
+    if isinstance(path, pathlib.Path):
+        directories = [path]
+    else:
+        directories = list(path)
+        directories.reverse()
+
+    entity_dict = dict(e.split("-", 1) for e in entity_chain)
+
+    for directory in directories:
+        files = directory.glob(f"*{file_ending}.json")
+        file_found = False
+
+        for file in files:
+            file_entities = dict(
+                e.split("-", 1)
+                for e in file.name.removesuffix(f"_{file_ending}.json").split("_")
+            )
+
+            if all(
+                file_entities[key] == entity_dict[key]
+                for key in file_entities.keys() & entity_dict.keys()
+            ):
+                if not file_found:
+                    output_paths.append(file)
+                    file_found = True
+                else:
+                    warn(
+                        "Multiple applicable JSON files in the same directory "
+                        f"level found for {file_ending} and {entity_chain}.",
+                        MultipleFilesFoundWarning,
+                    )
+
+    if output_paths:
+        return output_paths
+    return None
+
+
+# TODO apply in modalities
+def get_files(
+    path: pathlib.Path | Sequence[pathlib.Path],
+    file_extension: str,
+    file_ending: str,
+    entity_chain: Sequence[str],
+    allow_compression: bool = False,
+) -> pathlib.Path | None:
+    """
+    Locate files with a particular ending and extension for a list of entity ids.
+
+    This helper scans one or multiple directories and returns the lowest
+    level supported file of the given extension while warning about duplicates.
+
+    Parameters
+    ----------
+    path : pathlib.Path | Sequence[pathlib.Path]
+        Directories in which the companion files should be searched.
+    file_extension : str
+        The searched file extension, e.g. ``"tsv"``.
+    file_ending : str
+        Shared file name stem without extension, for example ``"participants"`` or
+        ``"sub-01_task-rest_physio"``. If an entity chain is also given this field
+        must only include the suffix and no entities (e.g. ``"participants"``).
+    entity_chain : Sequence[str] | None
+        Sequence containing all entity ids that the searched file
+        may contain, including virtual entities.
+    allow_compression : bool, optional
+        If True also gz compressed files are allowed.
+
+    Returns
+    -------
+    pathlib.Path | None
+        Path to the lowest valid file with the given entity chain, ending and extension.
+
+    Warns
+    -----
+    UserWarning
+        Emitted when the file extension is JSON.
+    MultipleFilesFoundWarning
+        Emitted when multiple supported files are found.
+
+    See Also
+    --------
+    :py:func:`parse_json_sidecar`
+        Parses the returned JSON sidecar.
+    :py:func:`load_tsv_data`
+        Loads the returned TSV file into memory.
 
     Notes
     -----
-    Returns the first file that matches, no warnings for multiple files are given.
+    ``.gz`` files are only accepted when allow_compressed is True.
     """
-    # if only a single path/directory -> construct a list regardless
+    if file_extension == "json":
+        warn(
+            "Use the ``get_json_files`` helper function to retrieve json files.",
+            UserWarning,
+        )
+        return None
+
+    file_path = None
+
     if isinstance(path, pathlib.Path):
         directories = [path]
     else:
@@ -565,23 +691,36 @@ def get_any_json_file(
     entity_dict = dict(e.split("-", 1) for e in entity_chain)
 
     for directory in directories:
-        files = directory.glob(f"*_{file_name}.json")
+        pattern = f"*{file_ending}.{file_extension}"
+        patterns = [pattern, pattern + ".gz"] if allow_compression else [pattern]
+
+        files = [file for p in patterns for file in directory.glob(p)]
 
         for file in files:
             file_entities = dict(
                 e.split("-", 1)
-                for e in file.name.removesuffix(f"_{file_name}.json").split("_")
+                for e in file.name.split(f"_{file_ending}.{file_extension}")[0].split(
+                    "_"
+                )  # this should also work with .gz files
             )
 
             if all(
                 file_entities[key] == entity_dict[key]
                 for key in file_entities.keys() & entity_dict.keys()
             ):
-                return file
+                if file_path is None:
+                    file_path = file
+                else:
+                    warn(
+                        f"Multiple applicable .{file_extension} files found "
+                        f"for {file_ending} and {entity_chain}.",
+                        MultipleFilesFoundWarning,
+                    )
 
-    return None
+    return file_path
 
 
+# TODO add deprecated warning
 def get_tsv_json_files(  # ruff: ignore[C901]
     path: pathlib.Path | Sequence[pathlib.Path],
     file_name: str,
@@ -628,8 +767,6 @@ def get_tsv_json_files(  # ruff: ignore[C901]
         Parses the returned JSON sidecar.
     :py:func:`load_tsv_data`
         Loads the returned TSV file into memory.
-    :py:func:`get_edf_json_files`
-        Equivalent lookup helper for EDF/BDF recordings.
 
     Notes
     -----
@@ -705,103 +842,6 @@ def get_tsv_json_files(  # ruff: ignore[C901]
             # if tsv_path is not None and json_path is not None:
             #    return tsv_path, json_path
     return tsv_path, json_path
-
-
-def get_edf_json_files(
-    path: pathlib.Path, file_name: str, entity_chain: Sequence[str] | None = None
-) -> tuple[pathlib.Path | None, pathlib.Path | None]:
-    """
-    Locate EDF/BDF recordings and their JSON companions.
-
-    This helper is tailored to physiological recordings in BIDS datasets, where an
-    ``.edf`` or ``.bdf`` signal file is commonly paired with a JSON sidecar that
-    documents acquisition parameters such as sampling frequency, channel semantics,
-    or recording start information.
-
-    Parameters
-    ----------
-    path : pathlib.Path
-        Directory in which the recording and sidecar should be searched.
-    file_name : str
-        Shared file name stem without extension.
-    entity_chain : Sequence[str] | None
-        Sequence containing all entity ids that the searched file
-        may contain, including virtual entities.
-
-    Returns
-    -------
-    tuple[pathlib.Path | None, pathlib.Path | None]
-        Two-item tuple ``(edf_path, json_path)`` containing the first supported
-        signal file and the first matching JSON sidecar, or ``None`` for missing
-        items.
-
-    Warns
-    -----
-    FileTypeUnsupportedWarning
-        Emitted when an unsupported file type matches the stem.
-    MultipleFilesFoundWarning
-        Emitted when more than one EDF/BDF or JSON candidate exists.
-
-    See Also
-    --------
-    :py:func:`load_edf_data`
-        Reads the returned EDF/BDF recording into memory.
-    :py:func:`parse_json_sidecar`
-        Parses the returned sidecar metadata.
-    :py:func:`get_tsv_json_files`
-        Equivalent lookup helper for tabular BIDS resources.
-
-    Examples
-    --------
-    >>> signal_path, meta_path = get_edf_json_files(
-    ...     pathlib.Path("."),
-    ...     "sub-01_task-rest_physio"
-    ... )
-    >>> signal_path.suffix in {".edf", ".bdf"}
-    True
-    """
-    files = path.glob(f"{file_name}.*")
-    matching_files = []
-    if entity_chain is not None:
-        for file in files:
-            file_entities = file.name.split(".")[0].split("_")[:-1]
-            if set(file_entities).issubset(entity_chain):
-                matching_files.append(file)
-    else:
-        matching_files = list(files)
-
-    edf_path = None
-    json_path = None
-
-    for file in matching_files:
-        match file.suffix:
-            case ".edf" | ".bdf":
-                if not edf_path:
-                    edf_path = file
-                else:
-                    warn(
-                        f"Multiple EDF or BDF files found for {file_name}. "
-                        f"Using the first one found: {edf_path.name}",
-                        MultipleFilesFoundWarning,
-                    )
-                continue
-            case ".json":
-                if not json_path:
-                    json_path = file
-                else:
-                    warn(
-                        f"Multiple JSON files found for {file_name}. Using the first "
-                        f"one found: {json_path.name}",
-                        MultipleFilesFoundWarning,
-                    )
-                continue
-            case _:
-                warn(
-                    f"File {file} has an unsupported extension. Only .edf, "
-                    f".bdf and .json are supported.",
-                    FileTypeUnsupportedWarning,
-                )
-    return edf_path, json_path
 
 
 def add_object_to_sequence(
