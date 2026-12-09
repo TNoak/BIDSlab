@@ -323,6 +323,8 @@ class Session(Entity):
                     self._scans.append(Scan(base_path=self.root, session=self, **entry))
             elif all(isinstance(entry, Scan) for entry in value):
                 self._scans = value  # type: ignore[assignment]  # mypy cannot type narrow on all()
+            else:
+                raise TypeError("Field `Scans` must be a list of Scan objects")
         else:
             raise TypeError("Field `Scans` must be a list of Scan objects")
 
@@ -369,6 +371,8 @@ class Session(Entity):
                 for entry in value:
                     assert isinstance(entry, Datatype)  # for mypy
                     self._datatypes.update({entry.datatype_name: entry})
+            else:
+                raise TypeError("Field `Datatypes` must be a list of Datatype objects")
         elif isinstance(value, dict):
             self._datatypes = value
         else:
@@ -588,7 +592,12 @@ class Participant(Entity):
                     assert isinstance(entry, MeasurementTool)  # for mypy
                     entry.participant = self
                 self._phenotype = value  # type: ignore[assignment]  # mypy cannot type narrow on all()
-        elif not value:
+            else:
+                raise TypeError(
+                    "Field `Phenotype` must be a list of "
+                    "MeasurementTool objects or None"
+                )
+        elif value is None:
             self._phenotype = None
         else:
             raise TypeError(
@@ -621,7 +630,9 @@ class Participant(Entity):
         return self._sessions
 
     @sessions.setter
-    def sessions(self, value: Sequence[Mapping] | Sequence[Session]) -> None:
+    def sessions(
+        self, value: Sequence[Mapping] | Sequence[Session] | dict[str, Session]
+    ) -> None:
         # numpydoc ignore=GL08
         if isinstance(value, Sequence):
             if all(isinstance(entry, Mapping) for entry in value):
@@ -629,13 +640,17 @@ class Participant(Entity):
                 for entry in value:
                     assert isinstance(entry, Mapping)  # for mypy
                     self._sessions.update(
-                        {entry.session_id: Session(base_path=self.root, **entry)}  # type: ignore[attr-defined]
+                        {entry["session_id"]: Session(base_path=self.root, **entry)}  # type: ignore[attr-defined]
                     )
             elif all(isinstance(entry, Session) for entry in value):
                 self._sessions = {}
                 for entry in value:
                     assert isinstance(entry, Session)  # for mypy
                     self._sessions.update({entry.session_id: entry})
+            else:
+                raise TypeError("Field `Sessions` must be a list of Session objects")
+        elif isinstance(value, dict):
+            self._sessions = value
         else:
             raise TypeError("Field `Sessions` must be a list of Session objects")
 
@@ -880,12 +895,12 @@ def get_scans_from_exported_files(cls: Session, output_path: os.PathLike | str) 
         file_endings = DATATYPE_SCAN_FILEENDINGS.get(key, [])
         files: list[pathlib.Path] = []
         for file_ending in file_endings:
-            files.extend(cls.datatypes[key].root.glob(f"*{file_ending}"))
+            files.extend((output_path / key).glob(f"*{file_ending}"))
 
         for file in files:
             add_object_to_sequence(
                 entity_list=cls._scans,
                 entity_class=Scan,
                 base_path=cls.root,
-                filename=f"{key}/" + file.name,
+                filename=f"{key}/{file.name}",
             )
