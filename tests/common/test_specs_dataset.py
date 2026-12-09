@@ -500,7 +500,6 @@ class TestPhenotypesFromFiles:
         # Teardown
         delete_files(tmp_root, ["dataset/phenotypes/test.json"])
 
-    # TODO fix measurement tool loading tsv data
     def test_phenotypes(self, tmp_root):
         # Setup
         ds = abk.common.specs_dataset.Dataset(
