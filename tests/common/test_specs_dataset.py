@@ -23,7 +23,6 @@ PATH_TYPES = ["pathlib", "str"]
 FILE_TYPES = list(FileType)
 
 
-# 299    214    136      1    20%
 class TestGeneratedBy:
     def test_attr_setting(self):
         pass
@@ -852,8 +851,8 @@ class TestPhenotypesFromFiles:
         phenotypes = abk.common.specs_dataset.get_phenotypes_from_files(ds)
         assert phenotypes["sub-1"][0].columns[0].column_name == "participant_id"
         assert phenotypes["sub-1"][0].columns[1].column_name == "session_id"
-        assert phenotypes["sub-1"][0].name == "test" or "test2"
-        assert phenotypes["sub-1"][1].name == "test2" or "test"
+        assert phenotypes["sub-1"][0].name in ("test", "test2")
+        assert phenotypes["sub-1"][1].name in ("test2", "test")
         assert phenotypes.pop("sub-1", None) is not None
         assert phenotypes.pop("sub-2", None) is not None
         assert phenotypes == {}
