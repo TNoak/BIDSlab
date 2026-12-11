@@ -8,10 +8,15 @@
 
 import pathlib
 
+import pandas as pd
 import pytest
 from mimesis.enums import FileType
 
 import bidslab as abk
+from tests.conftest import (
+    delete_files,
+    make_files,
+)
 
 SYSTEMS = ["linux", "darwin", "win64"]
 PATH_TYPES = ["pathlib", "str"]
@@ -37,16 +42,6 @@ class TestSession:
         assert ses.root == pathlib.Path("some_base/path")
         for attr, value in args.items():
             assert getattr(ses, attr) == value
-
-    # TODO write tests
-    def test_scans(self):
-        pass
-
-    def test_scans_no_participant(self):
-        pass
-
-    def test_scans_no_dataset(self):
-        pass
 
     def test_scans_setter_mapping(self):
         # Setup
@@ -92,9 +87,24 @@ class TestSession:
         ):
             ses.scans = 0
 
-    # TODO write test
-    def test_datatypes(self):
-        pass
+    def test_datatypes(self, tmp_root):
+        # Setup
+        ses = abk.common.specs_summary.Session(tmp_root / "example00", "test")
+        files = [
+            "example00/anat/test.json",
+            "example00/motion/test.json",
+            "example00/some_other/test.json",
+        ]
+        make_files(tmp_root, files)
+
+        # Test
+        datatypes = ses.datatypes
+        assert datatypes.pop("anat", None) is not None
+        assert datatypes.pop("motion", None) is not None
+        assert datatypes == {}
+
+        # Teardown
+        delete_files(tmp_root, files)
 
     def test_datatypes_setter_str(self):
         # Setup
@@ -229,9 +239,14 @@ class TestParticipant:
         ):
             part.phenotype = 0
 
-    # TODO write test
-    def test_sessions(self):
-        pass
+    def test_sessions(self, tmp_root):
+        # Setup
+        part = abk.common.specs_summary.Participant(tmp_root, "test")
+
+        # Test
+        sessions = part.sessions
+        assert sessions.pop("ses-00", None) is not None
+        assert sessions == {}
 
     def test_sessions_setter_mapping(self):
         # Setup
@@ -291,24 +306,98 @@ class TestParticipant:
         ):
             part.sessions = 0
 
-    # TODO write tests
     def test_list_sessions(self):
-        pass
+        # Setup
+        part = abk.common.specs_summary.Participant("some_base/path", "test")
+        ses_seq = [
+            abk.common.specs_summary.Session("some_base/path", "test"),
+            abk.common.specs_summary.Session("some_base/path", "test2"),
+        ]
+        part.sessions = ses_seq
 
+        # Test
+        sessions = part.list_sessions()
+        assert sessions["SessionID"].tolist() == ["test", "test2"]
+
+    # TODO write test
     def test_write(self):
         pass
 
 
-# TODO write tests
 class TestGetSessionsFromFiles:
     def test_no_tsv(self, tmp_root):
-        pass
+        # Setup
+        part = abk.common.specs_summary.Participant(tmp_root / "example02", "test")
+
+        files = [
+            "example02/ses-0/test01.nii",
+            "example02/ses-1/test01.nii",
+            "example02/ses-test/test01.nii",
+            "example02/ses-ex01/test01.nii",
+        ]
+        make_files(tmp_root, files)
+
+        # Test
+        abk.common.specs_summary.get_sessions_from_files(part, None)
+        sessions = part.sessions
+        assert sessions.pop("ses-0", None) is not None
+        assert sessions.pop("ses-1", None) is not None
+        assert sessions.pop("ses-test", None) is not None
+        assert sessions.pop("ses-ex01", None) is not None
+        assert sessions == {}
+
+        # Teardown
+        delete_files(tmp_root, files)
 
     def test_tsv(self, tmp_root):
-        pass
+        # Setup
+        part = abk.common.specs_summary.Participant(tmp_root / "example03", "test")
+        path = tmp_root / "sessions.tsv"
+
+        expected_data = pd.DataFrame(
+            [["ses-2"], ["ses-3"], ["ses-tests"], ["ses-ex02"]], columns=["session_id"]
+        )
+        expected_data.to_csv(
+            path,
+            sep="\t",
+            index=False,
+        )
+
+        # Test
+        sessions = abk.common.specs_summary.get_sessions_from_files(part, path)
+        assert sessions.pop("ses-2", None) is not None
+        assert sessions.pop("ses-3", None) is not None
+        assert sessions.pop("ses-tests", None) is not None
+        assert sessions.pop("ses-ex02", None) is not None
+        assert sessions == {}
+
+        # Teardown
+        delete_files(tmp_root, [path])
 
     def test_no_session_id(self, tmp_root):
-        pass
+        # Setup
+        part = abk.common.specs_summary.Participant(tmp_root / "example03", "test")
+        path = tmp_root / "sessions_no_id.tsv"
+
+        expected_data = pd.DataFrame(
+            [["ses-2"], ["ses-3"], ["ses-tests"], ["ses-ex02"]],
+            columns=["session_name"],
+        )
+        expected_data.to_csv(
+            path,
+            sep="\t",
+            index=False,
+        )
+
+        # Test
+        with pytest.raises(
+            abk.utils.exceptions.FieldMissingError,
+            match=r"Field `session_id` is required as column in sessions.tsv",
+        ):
+            abk.common.specs_summary.get_sessions_from_files(part, path)
+
+        # Teardown
+        delete_files(tmp_root, [path])
 
 
 # TODO write tests
@@ -316,9 +405,39 @@ class TestGetScansFromFiles:
     pass
 
 
-# TODO write tests
 class TestGetScansFromExportedFiles:
     def test_exported_files(self, tmp_root):
-        # TODO create some valid and invalid files
-        # and see if only the valid ones appear
-        pass
+        # Setup
+        ses = abk.common.specs_summary.Session("some_base/path", "test")
+        ses.datatypes = ["anat", "motion", "eeg"]
+
+        files = [
+            "example01/anat/run-0_test01.nii",
+            "example01/anat/run-0_test02.nii.gz",
+            "example01/anat/run-0_test01.json",
+            "example01/motion/run-0_test01_motion.tsv",
+            "example01/motion/run-0_test02_motion.tsv.gz",
+            "example01/motion/run-0_test01_motion.json",
+            "example01/eeg/run-0_test01.edf",
+            "example01/eeg/run-0_test02.bdf",
+            "example01/eeg/run-0_test01.json",
+        ]
+        make_files(tmp_root, files)
+
+        expected_output = {
+            "anat/run-0_test01.nii",
+            "anat/run-0_test02.nii.gz",
+            "motion/run-0_test01_motion.tsv",
+            "eeg/run-0_test01.edf",
+            "eeg/run-0_test02.bdf",
+        }
+
+        # Test
+        abk.common.specs_summary.get_scans_from_exported_files(
+            ses, tmp_root / "example01"
+        )
+        scans = ses.scans
+        assert all(str(scan.filename) in expected_output for scan in scans)
+
+        # Teardown
+        delete_files(tmp_root, files)
