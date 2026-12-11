@@ -166,9 +166,49 @@ class TestSession:
         ):
             ses.datatypes = 0
 
-    # TODO write test
-    def test_write(self):
-        pass
+    # TODO assertions for the file content
+    def test_write(self, tmp_root, monkeypatch):
+        # Setup
+        ses = abk.common.specs_summary.Session("some_base/path", "test")
+        dat_dict = {
+            "anat": abk.common.specs_datatype.Datatype("some/base_path", "anat"),
+            "motion": abk.common.specs_datatype.Datatype("some/base_path", "motion"),
+        }
+        scan_seq = [
+            abk.common.specs_summary.Scan(
+                "some/base_path",
+                "some_file",
+                columns=[abk.common.specs_misc.Column("test", description="something")],
+            ),
+            abk.common.specs_summary.Scan(
+                "some/base_path",
+                "some_other_file",
+                columns=[abk.common.specs_misc.Column("test", description="something")],
+            ),
+        ]
+
+        def mock_write_datatype(self, output_path):
+            return None
+
+        monkeypatch.setattr(
+            abk.common.specs_datatype.Datatype,
+            "write",
+            mock_write_datatype,
+        )
+
+        ses.scans = scan_seq
+        ses.datatypes = dat_dict
+
+        # Test
+        ses.write(tmp_root / "output_example")
+        assert (tmp_root / "output_example_scans.tsv").exists()
+        assert (tmp_root / "output_example_scans.json").exists()
+        # assert (tmp_root / "output_example/anat").exists()
+        # assert (tmp_root / "output_example/motion").exists()
+
+        # Teardown
+        expected_files = ["output_example_scans.tsv", "output_example_scans.json"]
+        delete_files(tmp_root, expected_files)
 
 
 class TestParticipant:
@@ -320,8 +360,36 @@ class TestParticipant:
         assert sessions["SessionID"].tolist() == ["test", "test2"]
 
     # TODO write test
-    def test_write(self):
-        pass
+    # TODO assertions for the file content
+    def test_write(self, tmp_root, monkeypatch):
+        # Setup
+        part = abk.common.specs_summary.Participant("some_base/path", "test")
+        ses_seq = [
+            abk.common.specs_summary.Session("some_base/path", "test"),
+            abk.common.specs_summary.Session("some_base/path", "test2"),
+        ]
+        part.sessions = ses_seq
+
+        def mock_write_session(self, output_path):
+            return None
+
+        monkeypatch.setattr(
+            abk.common.specs_summary.Session,
+            "write",
+            mock_write_session,
+        )
+        make_files(tmp_root, ["output_example/test.json"])
+
+        # Test
+        part.write(tmp_root / "output_example")
+        assert (tmp_root / "output_example/test_sessions.tsv").exists()
+
+        # Teardown
+        expected_files = [
+            "output_example/test_sessions.tsv",
+            "output_example/test.json",
+        ]
+        delete_files(tmp_root, expected_files)
 
 
 class TestGetSessionsFromFiles:
