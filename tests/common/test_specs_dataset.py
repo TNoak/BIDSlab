@@ -336,13 +336,175 @@ class TestDataset:
         ):
             ds.participants = 0
 
-    # TODO write remaining Tests
-    def test_load(self):
-        pass
+    def test_load(self, tmp_root):
+        # Setup
+        args = {
+            "Name": "test",
+            "ReadmePath": "README.md",
+            "BIDSVersion": "1.10.1",
+            "DatasetType": "test",
+            "Authors": ["test author"],
+            "Keywords": ["bids", "test"],
+        }
+        ds = abk.common.specs_dataset.Dataset(
+            tmp_root / "example_dataset",
+            "1.10.1",
+        )
+        files = [
+            "example_dataset/dataset_description.json",
+            "example_dataset/README.md",
+        ]
+        make_files(tmp_root, files)
+        with (tmp_root / "example_dataset/dataset_description.json").open(
+            "w", encoding="utf-8"
+        ) as f:
+            json.dump(
+                args,
+                f,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+        # Test
+        ds.load()
+        assert ds.name == args["Name"]
+        assert ds.bids_version == args["BIDSVersion"]
+        assert ds.dataset_type == args["DatasetType"]
+        assert ds.authors == args["Authors"]
+        assert ds.keywords == args["Keywords"]
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_load_version_mismatch(self, tmp_root):
+        # Setup
+        args = {
+            "Name": "test",
+            "ReadmePath": "README.md",
+            "BIDSVersion": "1.9.1",
+            "DatasetType": "test",
+            "Authors": ["test author"],
+            "Keywords": ["bids", "test"],
+        }
+        ds = abk.common.specs_dataset.Dataset(
+            tmp_root / "example_dataset",
+            "1.10.1",
+        )
+        files = [
+            "example_dataset/dataset_description.json",
+            "example_dataset/README.md",
+        ]
+        make_files(tmp_root, files)
+        with (tmp_root / "example_dataset/dataset_description.json").open(
+            "w", encoding="utf-8"
+        ) as f:
+            json.dump(
+                args,
+                f,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+        # Test
+        with pytest.raises(abk.utils.exceptions.VersionMismatchError):
+            ds.load()
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_load_no_readme(self, tmp_root):
+        # Setup
+        args = {
+            "Name": "test",
+            "BIDSVersion": "1.10.1",
+            "DatasetType": "test",
+            "Authors": ["test author"],
+            "Keywords": ["bids", "test"],
+        }
+        ds = abk.common.specs_dataset.Dataset(
+            tmp_root / "example_dataset",
+            "1.10.1",
+        )
+        files = [
+            "example_dataset/dataset_description.json",
+        ]
+        make_files(tmp_root, files)
+        with (tmp_root / "example_dataset/dataset_description.json").open(
+            "w", encoding="utf-8"
+        ) as f:
+            json.dump(
+                args,
+                f,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+        # Test
+        with pytest.raises(
+            abk.utils.exceptions.FileMissingError, match=r"README file is missing."
+        ):
+            ds.load()
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_load_no_name(self, tmp_root):
+        # Setup
+        args = {
+            "ReadmePath": "README.md",
+            "BIDSVersion": "1.10.1",
+            "DatasetType": "test",
+            "Authors": ["test author"],
+            "Keywords": ["bids", "test"],
+        }
+        ds = abk.common.specs_dataset.Dataset(
+            tmp_root / "example_dataset",
+            "1.10.1",
+        )
+        files = [
+            "example_dataset/dataset_description.json",
+            "example_dataset/README.md",
+        ]
+        make_files(tmp_root, files)
+        with (tmp_root / "example_dataset/dataset_description.json").open(
+            "w", encoding="utf-8"
+        ) as f:
+            json.dump(
+                args,
+                f,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+        # Test
+        with pytest.raises(
+            abk.utils.exceptions.FieldMissingError,
+            match=r"Field `Name` is required in Dataset",
+        ):
+            ds.load()
+
+        # Teardown
+        delete_files(tmp_root, files)
 
     def test_list_participants(self):
-        pass
+        # Setup
+        ds = abk.common.specs_dataset.Dataset(
+            pathlib.Path(
+                "some_base/path",
+            ),
+            "1.10.1",
+        )
+        subs = [
+            abk.common.specs_summary.Participant("some_base/path", "sub-0"),
+            abk.common.specs_summary.Participant("some_base/path", "sub-1"),
+        ]
+        ds.participants = subs
 
+        # Test
+        participants = ds.list_participants()
+        assert participants["ParticipantID"].tolist() == ["sub-0", "sub-1"]
+
+    # TODO write tests
     def test_write(self):
         pass
 
