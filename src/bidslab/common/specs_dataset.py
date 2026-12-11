@@ -751,9 +751,7 @@ class Dataset:
                 path.mkdir(parents=True, exist_ok=True)
             participant.write(path)
 
-    def write_phenotype(
-        self, output_path: os.PathLike | str
-    ) -> None:  # ruff: ignore[C901]
+    def write_phenotype(self, output_path: os.PathLike | str) -> None:
         """
         Write phenotype measurement tables and sidecars.
 
