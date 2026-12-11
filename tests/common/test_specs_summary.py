@@ -437,7 +437,7 @@ class TestGetScansFromExportedFiles:
             ses, tmp_root / "example01"
         )
         scans = ses.scans
-        assert all(str(scan.filename) in expected_output for scan in scans)
+        assert all(scan.filename.as_posix() in expected_output for scan in scans)
 
         # Teardown
         delete_files(tmp_root, files)
