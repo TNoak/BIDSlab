@@ -32,8 +32,8 @@ from bidslab.utils.helpers import (
     add_object_to_sequence,
     append_path,
     get_files,
-    get_matching_subpaths,
-    get_tsv_json_files,
+    get_higher_directories,
+    get_json_files,
     parse_descriptive_tsv,
     parse_json_sidecar,
     write_json,
@@ -283,27 +283,9 @@ class Session(Entity):
     def scans(self) -> Sequence[Scan] | None:
         # numpydoc ignore=RT01
         """Get scans metadata associated with the session."""
-        if not self._scans:
-            dataset_root = self.root
-
-            if participant := self.participant:
-                if participant.dataset:
-                    dataset_root = participant.dataset.root
-                else:
-                    warn(
-                        "Top-level Participant object of this Session has no linked "
-                        "top-level Dataset object. Therefore this Session's 'root' "
-                        "attribute is used for Scan detection.",
-                        TopLevelEntityNotLinkedWarning,
-                    )
-            else:
-                warn(
-                    "Session is not linked to a Participant object. Therefore "
-                    "this session's 'root' attribute is used for scan detection.",
-                    TopLevelEntityNotLinkedWarning,
-                )
-
-            self._scans = get_scans_from_files(self, dataset_root=dataset_root)
+        if self._scans is None:
+            directories = get_higher_directories(self.root)
+            self._scans = get_scans_from_files(self, directories)
             if self._scans == []:
                 self._scans = None
             if self._scans:
@@ -801,7 +783,7 @@ def get_sessions_from_files(
 
 def get_scans_from_files(
     session: Session,
-    dataset_root: pathlib.Path,
+    directories: Sequence[pathlib.Path],
 ) -> Sequence[Scan]:
     """
     Load scan table entries for a session from the BIDS hierarchy.
@@ -810,59 +792,45 @@ def get_scans_from_files(
     ----------
     session : Session
         Session for which scan metadata should be loaded.
-    dataset_root : pathlib.Path
-        Root of the containing dataset, used to resolve inheritance levels.
+    directories : Sequence[pathlib.Path]
+        List of directories for loading the files.
 
     Returns
     -------
     Sequence[Scan]
         Scan objects parsed from the nearest applicable scans tables.
-
-    Notes
-    -----
-    The BIDS inheritance principle is approximated by walking matching subject
-    and session subpaths and applying the furthest-down ``*_scans.tsv`` file.
-    Scan-column descriptions from JSON sidecars are converted into
-    :py:class:`~bidslab.common.specs_misc.Column` objects and attached to every
-    resulting :py:class:`Scan`.
     """
     # For every level before sessions:
     # - scans.json can be in root, subject or session level
     # - scans.tsv can be in subject or session level and the one from the entity
     #   furthest down the hierarchy is used
     column_data = {}
+    columns = []
     scans: Sequence[Scan] = []
 
-    subpaths = get_matching_subpaths(
-        path=session.root,
-        matches=["sub-*", "ses-*"],
-        root=dataset_root,
+    json_paths = get_json_files(directories, "scans", session.get_top_level_entities())
+    tsv_path = get_files(
+        directories[:-1], "tsv", "scans", session.get_top_level_entities()
     )
-    subpaths.add(dataset_root)
 
-    for dir_level in subpaths:
-        # TODO replace with the appropriate get_json_files and get_files helpers
-        tsv_path, json_path = get_tsv_json_files(dir_level, "*scans")
-        columns = []
+    if json_paths:
+        column_data.update(parse_json_sidecar(json_paths))
 
-        if json_path:
-            column_data.update(parse_json_sidecar(json_path))
+    if column_data:
+        for column_name, column_values in column_data.items():
+            columns.append(Column(name=column_name, **column_values))
 
-        if column_data:
-            for column_name, column_values in column_data.items():
-                columns.append(Column(name=column_name, **column_values))
-
-        if tsv_path and dir_level != dataset_root:
-            scans = []
-            data = parse_descriptive_tsv(tsv_path)
-            for scan in data:
-                add_object_to_sequence(
-                    entity_list=scans,
-                    entity_class=Scan,
-                    base_path=session.root,
-                    **scan,
-                    columns=columns,
-                )
+    if tsv_path:
+        scans = []
+        data = parse_descriptive_tsv(tsv_path)
+        for scan in data:
+            add_object_to_sequence(
+                entity_list=scans,
+                entity_class=Scan,
+                base_path=session.root,
+                **scan,
+                columns=columns,
+            )
 
     return scans
 
