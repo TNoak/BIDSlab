@@ -616,8 +616,7 @@ class Dataset:
                 [participants_dataframe, pd.DataFrame([participant_dict])],
                 ignore_index=True,
             )
-        participants_dataframe.dropna(axis=1, how="all", inplace=True)
-        return participants_dataframe
+        return participants_dataframe.dropna(axis=1, how="all")
 
     def _columns(self) -> set[Column]:
         """
@@ -752,7 +751,9 @@ class Dataset:
                 path.mkdir(parents=True, exist_ok=True)
             participant.write(path)
 
-    def write_phenotype(self, output_path: os.PathLike | str) -> None:  # ruff: ignore[C901]
+    def write_phenotype(
+        self, output_path: os.PathLike | str
+    ) -> None:  # ruff: ignore[C901]
         """
         Write phenotype measurement tables and sidecars.
 
