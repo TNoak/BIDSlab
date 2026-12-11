@@ -593,7 +593,13 @@ def get_json_files(
     entity_dict = dict(e.split("-", 1) for e in entity_chain)
 
     for directory in directories:
-        files = directory.glob(f"*{file_ending}.json")
+        patterns = [
+            f"*_{file_ending}.json",
+            f"{file_ending}.json",
+        ]
+
+        files = [file for p in patterns for file in directory.glob(p)]
+
         file_found = False
 
         for file in files:
@@ -621,7 +627,6 @@ def get_json_files(
     return None
 
 
-# TODO apply in modalities
 def get_files(
     path: pathlib.Path | Sequence[pathlib.Path],
     file_extension: str,
@@ -691,8 +696,17 @@ def get_files(
     entity_dict = dict(e.split("-", 1) for e in entity_chain)
 
     for directory in directories:
-        pattern = f"*{file_ending}.{file_extension}"
-        patterns = [pattern, pattern + ".gz"] if allow_compression else [pattern]
+        patterns = [
+            f"*_{file_ending}.{file_extension}",
+            f"{file_ending}.{file_extension}",
+        ]
+        if allow_compression:
+            patterns.extend(
+                [
+                    f"*_{file_ending}.{file_extension}.gz",
+                    f"{file_ending}.{file_extension}.gz",
+                ]
+            )
 
         files = [file for p in patterns for file in directory.glob(p)]
 
