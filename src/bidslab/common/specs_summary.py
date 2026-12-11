@@ -615,7 +615,7 @@ class Participant(Entity):
             self._sessions = get_sessions_from_files(self, tsv_path=tsv_path)
 
             # If no sessions are found, create a default one
-            if len(self._sessions) == 0:
+            if self._sessions == {}:
                 self._sessions.update(
                     {
                         "ses-00": Session(
