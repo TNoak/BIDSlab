@@ -319,8 +319,9 @@ class TestGetTsvJsonFiles:
             tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
                 tmp_root, "*_scans"
             )
-        assert (
-            tsv_path == tmp_root / "example_scans.tsv" or tmp_root / "second_scans.tsv"
+        assert tsv_path in (
+            tmp_root / "example_scans.tsv",
+            tmp_root / "second_scans.tsv",
         )
         assert json_path is None
 
@@ -338,9 +339,9 @@ class TestGetTsvJsonFiles:
                 tmp_root, "*_scans"
             )
         assert tsv_path is None
-        assert (
-            json_path == tmp_root / "example_scans.json"
-            or tmp_root / "second_scans.json"
+        assert json_path in (
+            tmp_root / "example_scans.json",
+            tmp_root / "second_scans.json",
         )
 
         # Teardown
