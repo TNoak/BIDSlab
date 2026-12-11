@@ -161,6 +161,45 @@ def generate_stims_json(tmp_root):
     return _generate
 
 
+class TestColumn:
+    def test_levels_setter_mapping(self):
+        # Setup
+        column = abk.common.specs_misc.Column("test")
+        level_map = {
+            "test": {"description": "testlevel1"},
+            "test2": {"description": "testlevel2"},
+        }
+
+        # Test
+        column.levels = level_map
+        assert column.levels[0].level_name == "test"
+        assert column.levels[1].level_name == "test2"
+        assert column.levels[0].description == "testlevel1"
+        assert column.levels[1].description == "testlevel2"
+
+    def test_levels_setter_objects(self):
+        # Setup
+        column = abk.common.specs_misc.Column("test")
+        level_seq = [
+            abk.common.specs_misc.Level(level_name="testLevel1", description="test"),
+            abk.common.specs_misc.Level(level_name="testLevel2", description="test"),
+        ]
+
+        # Test
+        column.levels = level_seq
+        assert column.levels == level_seq
+
+    def test_levels_setter_other(self):
+        # Setup
+        column = abk.common.specs_misc.Column("test")
+
+        # Test
+        with pytest.raises(
+            TypeError, match=r"Field `Levels` must be a list of Level objects"
+        ):
+            column.levels = [0]
+
+
 class TestPhysioRecording:
     def test_attribute_setting(self, tmp_root):
         # Setup
