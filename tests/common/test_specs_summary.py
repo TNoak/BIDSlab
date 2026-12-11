@@ -6,6 +6,7 @@
 #  SPDX-License-Identifier: BSD-3-Clause
 
 
+import json
 import pathlib
 
 import pandas as pd
@@ -23,7 +24,6 @@ PATH_TYPES = ["pathlib", "str"]
 FILE_TYPES = list(FileType)
 
 
-#  289    186    140     10    26%
 class TestSession:
     def test_attr_setting(self):
         # Setup
@@ -470,7 +470,124 @@ class TestGetSessionsFromFiles:
 
 # TODO write tests
 class TestGetScansFromFiles:
-    pass
+    def test_get_scans_no_tsv(self, tmp_root, monkeypatch):
+        # Setup
+        def mock_get_top_level_entities(self):
+            return ["ses-0"]
+
+        monkeypatch.setattr(
+            abk.common.specs_summary.Session,
+            "get_top_level_entities",
+            mock_get_top_level_entities,
+        )
+
+        ses = abk.common.specs_summary.Session("some_base/path", "test")
+
+        files = ["test/test2/test.tsv"]
+        make_files(tmp_root, files)
+
+        # Test
+        scans = abk.common.specs_summary.get_scans_from_files(
+            ses, [tmp_root / "test/test2", tmp_root / "test"]
+        )
+        assert scans == []
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_get_scans_no_json(self, tmp_root, monkeypatch):
+        # Setup
+        def mock_get_top_level_entities(self):
+            return ["ses-0"]
+
+        monkeypatch.setattr(
+            abk.common.specs_summary.Session,
+            "get_top_level_entities",
+            mock_get_top_level_entities,
+        )
+
+        ses = abk.common.specs_summary.Session("some_base/path", "test")
+
+        files = ["test/test2/test.tsv", "test/test2/scans.tsv"]
+        make_files(tmp_root, files)
+
+        path = tmp_root / "test/test2/scans.tsv"
+
+        expected_data = pd.DataFrame(
+            [["test.tsv"], ["something.tsv"]],
+            columns=["filename"],
+        )
+        expected_data.to_csv(
+            path,
+            sep="\t",
+        )
+
+        # Test
+        scans = abk.common.specs_summary.get_scans_from_files(
+            ses, [tmp_root / "test/test2", tmp_root / "test"]
+        )
+        assert scans[0].filename == "test.tsv" or "something.tsv"
+        assert scans[1].filename == "test.tsv" or "something.tsv"
+
+        # Teardown
+        delete_files(tmp_root, files)
+
+    def test_get_scans(self, tmp_root, monkeypatch):
+        # Setup
+        def mock_get_top_level_entities(self):
+            return ["ses-0"]
+
+        monkeypatch.setattr(
+            abk.common.specs_summary.Session,
+            "get_top_level_entities",
+            mock_get_top_level_entities,
+        )
+
+        ses = abk.common.specs_summary.Session("some_base/path", "test")
+
+        files = [
+            "test/test2/test.tsv",
+            "test/test2/scans.tsv",
+            "test/test2/scans.json",
+        ]
+        make_files(tmp_root, files)
+
+        path = tmp_root / "test/test2/scans.tsv"
+
+        expected_data = pd.DataFrame(
+            [["test.tsv"], ["something.tsv"]],
+            columns=["filename"],
+        )
+        expected_data.to_csv(
+            path,
+            sep="\t",
+            index=False,
+        )
+
+        args = {
+            "acq_time": {
+                "description": "Acquisition time of the scan",
+                "units": "ISO 8601 datetime",
+            }
+        }
+        with (tmp_root / "test/test2/scans.json").open("w", encoding="utf-8") as f:
+            json.dump(
+                args,
+                f,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+        # Test
+        scans = abk.common.specs_summary.get_scans_from_files(
+            ses, [tmp_root / "test/test2", tmp_root / "test"]
+        )
+        assert scans[0].filename.as_posix() in ("test.tsv", "something.tsv")
+        assert scans[1].filename.as_posix() in ("test.tsv", "something.tsv")
+        assert scans[0].columns[0].column_name == "acq_time"
+
+        # Teardown
+        delete_files(tmp_root, files)
 
 
 class TestGetScansFromExportedFiles:
