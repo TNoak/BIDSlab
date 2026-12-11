@@ -281,7 +281,7 @@ class TestParticipant:
 
     def test_sessions(self, tmp_root):
         # Setup
-        part = abk.common.specs_summary.Participant(tmp_root, "test")
+        part = abk.common.specs_summary.Participant(tmp_root, "sub-test")
 
         # Test
         sessions = part.sessions
@@ -395,7 +395,7 @@ class TestParticipant:
 class TestGetSessionsFromFiles:
     def test_no_tsv(self, tmp_root):
         # Setup
-        part = abk.common.specs_summary.Participant(tmp_root / "example02", "test")
+        part = abk.common.specs_summary.Participant(tmp_root / "example02", "sub-test")
 
         files = [
             "example02/ses-0/test01.nii",

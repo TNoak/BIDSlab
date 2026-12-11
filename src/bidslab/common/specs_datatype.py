@@ -29,8 +29,8 @@ from bidslab.extensions.motion import MOTION_SCHEMAS, MotionTask
 from bidslab.settings import get_settings_value
 from bidslab.utils.exceptions import TopLevelEntityNotLinkedWarning
 from bidslab.utils.helpers import (
-    get_entity_from_file,
     get_json_files,
+    get_next_entity_ids,
     parse_json_sidecar,
     set_attr_from_dict,
     write_entities,
@@ -137,19 +137,10 @@ class Datatype:
         if not self._tasks:
             self._tasks = {}
             if self.datatype_name in DATATYPES_WITH_TASKS:
-                files = self.root.iterdir()
-                task_ids = set()
-                for file in files:
-                    try:
-                        task_ids.add(
-                            get_entity_from_file(
-                                file,
-                                "task",
-                            )["task"]
-                        )
-                    except KeyError:
-                        continue
-                create_tasks(self, task_ids)
+                tasks_dict = get_next_entity_ids(
+                    self.root, "task", self.get_top_level_entities()
+                )
+                create_tasks(self, set(tasks_dict.keys()))
 
             elif not get_settings_value("IGNORE_NOT_IMPLEMENTED"):
                 raise NotImplementedError
@@ -255,9 +246,9 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
     cls._tasks = {}
     for task_id in task_ids:
         entities = cls.get_top_level_entities()
-        entities.append(f"task-{task_id}")
+        entities.append(task_id)
         # TODO check if this works with mri modalities
-        json_path = get_json_files(cls.root, f"{cls.datatype_name}", entities)
+        json_path = get_json_files(cls.root, cls.datatype_name, entities)
         if not json_path:
             raise FileNotFoundError
 
@@ -268,8 +259,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-" + task_id: EEGTask(
-                            task_id="task-" + task_id,
+                        task_id: EEGTask(
+                            task_id=task_id,
                             base_path=cls.root,
                             datatype=cls,
                             **data["task"],
@@ -282,8 +273,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-" + task_id: IEEGTask(
-                            task_id="task-" + task_id,
+                        task_id: IEEGTask(
+                            task_id=task_id,
                             base_path=cls.root,
                             datatype=cls,
                             **data["task"],
@@ -296,8 +287,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-" + task_id: EMGTask(
-                            task_id="task-" + task_id,
+                        task_id: EMGTask(
+                            task_id=task_id,
                             base_path=cls.root,
                             datatype=cls,
                             **data["task"],
@@ -310,8 +301,8 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                 )
                 cls._tasks.update(
                     {
-                        "task-" + task_id: MotionTask(
-                            task_id="task-" + task_id,
+                        task_id: MotionTask(
+                            task_id=task_id,
                             base_path=cls.root,
                             datatype=cls,
                             **data["task"],

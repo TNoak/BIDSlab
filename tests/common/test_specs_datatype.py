@@ -151,7 +151,7 @@ class TestDatatype:
 
 
 class TestCreateTasks:
-    def test_create_tasks_eeg(self, tmp_root, generate_task_json):
+    def test_create_tasks_eeg(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
         files = ["sub-0_task-task0_eeg.json", "sub-0_task-task1_eeg.json"]
         generate_task_json(
@@ -163,10 +163,19 @@ class TestCreateTasks:
             TaskName="task1",
         )
 
+        def mock_get_top_level_entities(self):
+            return []
+
+        monkeypatch.setattr(
+            abk.common.specs_datatype.Datatype,
+            "get_top_level_entities",
+            mock_get_top_level_entities,
+        )
+
         datatype = abk.common.specs_datatype.Datatype(tmp_root, "eeg")
 
         # Test
-        abk.common.specs_datatype.create_tasks(datatype, {"task0", "task1"})
+        abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
         tasks = datatype.tasks
         assert tasks.pop("task-task0", None) is not None
         assert tasks.pop("task-task1", None) is not None
@@ -175,7 +184,7 @@ class TestCreateTasks:
         # Teardown
         delete_files(tmp_root, files)
 
-    def test_create_tasks_ieeg(self, tmp_root, generate_task_json):
+    def test_create_tasks_ieeg(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
         files = ["sub-0_task-task0_ieeg.json", "sub-0_task-task1_ieeg.json"]
         generate_task_json(
@@ -187,10 +196,19 @@ class TestCreateTasks:
             TaskName="task1",
         )
 
+        def mock_get_top_level_entities(self):
+            return []
+
+        monkeypatch.setattr(
+            abk.common.specs_datatype.Datatype,
+            "get_top_level_entities",
+            mock_get_top_level_entities,
+        )
+
         datatype = abk.common.specs_datatype.Datatype(tmp_root, "ieeg")
 
         # Test
-        abk.common.specs_datatype.create_tasks(datatype, {"task0", "task1"})
+        abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
         tasks = datatype.tasks
         assert tasks.pop("task-task0", None) is not None
         assert tasks.pop("task-task1", None) is not None
@@ -199,7 +217,7 @@ class TestCreateTasks:
         # Teardown
         delete_files(tmp_root, files)
 
-    def test_create_tasks_emg(self, tmp_root, generate_task_json):
+    def test_create_tasks_emg(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
         files = ["sub-0_task-task0_emg.json", "sub-0_task-task1_emg.json"]
         generate_task_json(
@@ -211,10 +229,19 @@ class TestCreateTasks:
             TaskName="task1",
         )
 
+        def mock_get_top_level_entities(self):
+            return []
+
+        monkeypatch.setattr(
+            abk.common.specs_datatype.Datatype,
+            "get_top_level_entities",
+            mock_get_top_level_entities,
+        )
+
         datatype = abk.common.specs_datatype.Datatype(tmp_root, "emg")
 
         # Test
-        abk.common.specs_datatype.create_tasks(datatype, {"task0", "task1"})
+        abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
         tasks = datatype.tasks
         assert tasks.pop("task-task0", None) is not None
         assert tasks.pop("task-task1", None) is not None
@@ -223,7 +250,7 @@ class TestCreateTasks:
         # Teardown
         delete_files(tmp_root, files)
 
-    def test_create_tasks_motion(self, tmp_root, generate_task_json):
+    def test_create_tasks_motion(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
         files = ["sub-0_task-task0_motion.json", "sub-0_task-task1_motion.json"]
         generate_task_json(
@@ -235,10 +262,19 @@ class TestCreateTasks:
             TaskName="task1",
         )
 
+        def mock_get_top_level_entities(self):
+            return []
+
+        monkeypatch.setattr(
+            abk.common.specs_datatype.Datatype,
+            "get_top_level_entities",
+            mock_get_top_level_entities,
+        )
+
         datatype = abk.common.specs_datatype.Datatype(tmp_root, "motion")
 
         # Test
-        abk.common.specs_datatype.create_tasks(datatype, {"task0", "task1"})
+        abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
         tasks = datatype.tasks
         assert tasks.pop("task-task0", None) is not None
         assert tasks.pop("task-task1", None) is not None
