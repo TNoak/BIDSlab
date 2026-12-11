@@ -504,12 +504,134 @@ class TestDataset:
         participants = ds.list_participants()
         assert participants["ParticipantID"].tolist() == ["sub-0", "sub-1"]
 
-    # TODO write tests
-    def test_write(self):
-        pass
+    # TODO assertions for the file content
+    def test_write(self, tmp_root, monkeypatch):
+        # Setup
+        ds = abk.common.specs_dataset.Dataset(
+            tmp_root / "example_dataset",
+            "1.10.1",
+        )
 
-    def test_write_phenotype(self):
-        pass
+        def mock_write_participants(self, output_path):
+            return None
+
+        monkeypatch.setattr(
+            abk.common.specs_summary.Participant,
+            "write",
+            mock_write_participants,
+        )
+
+        args = {
+            "Name": "test",
+            "BIDSVersion": "1.10.1",
+            "DatasetType": "test",
+            "Authors": ["test author"],
+            "Keywords": ["bids", "test"],
+        }
+        files = [
+            "example_dataset/dataset_description.json",
+            "example_dataset/README.md",
+        ]
+        make_files(tmp_root, files)
+        with (tmp_root / "example_dataset/dataset_description.json").open(
+            "w", encoding="utf-8"
+        ) as f:
+            json.dump(
+                args,
+                f,
+                indent=4,
+                ensure_ascii=False,
+            )
+
+        ds.load()
+        subs = [
+            abk.common.specs_summary.Participant(
+                "some_base/path",
+                "sub-0",
+                columns=[abk.common.specs_misc.Column("test")],
+            ),
+            abk.common.specs_summary.Participant(
+                "some_base/path",
+                "sub-1",
+                columns=[abk.common.specs_misc.Column("test")],
+            ),
+        ]
+        ds.participants = subs
+
+        # Test
+        ds.write(tmp_root / "output_example")
+        assert (tmp_root / "output_example/dataset_description.json").exists()
+        assert (tmp_root / "output_example/README.md").exists()
+        assert (tmp_root / "output_example/participants.tsv").exists()
+        assert (tmp_root / "output_example/participants.json").exists()
+        assert (tmp_root / "output_example/sub-0").exists()
+        assert (tmp_root / "output_example/sub-1").exists()
+
+        # Teardown
+        expected_files = [
+            "output_example/dataset_description.json",
+            "output_example/README.md",
+            "output_example/participants.tsv",
+            "output_example/participants.json",
+            "example_dataset/dataset_description.json",
+            "example_dataset/README.md",
+        ]
+        delete_files(tmp_root, expected_files)
+
+    # TODO assertions for the file content
+    def test_write_phenotype(self, tmp_root):
+        # Setup
+        ds = abk.common.specs_dataset.Dataset(
+            tmp_root / "example_dataset2",
+            "1.10.1",
+        )
+        subs = [
+            abk.common.specs_summary.Participant(
+                "some_base/path",
+                "sub-0",
+                columns=[abk.common.specs_misc.Column("test")],
+                phenotype=[
+                    abk.common.specs_phenotype.MeasurementTool(
+                        "test1",
+                        columns=[abk.common.specs_phenotype.PhenotypeColumn("test")],
+                    ),
+                    abk.common.specs_phenotype.MeasurementTool(
+                        "test2",
+                        columns=[abk.common.specs_phenotype.PhenotypeColumn("test")],
+                    ),
+                ],
+            ),
+            abk.common.specs_summary.Participant(
+                "some_base/path",
+                "sub-1",
+                columns=[abk.common.specs_misc.Column("test")],
+                phenotype=[
+                    abk.common.specs_phenotype.MeasurementTool("test3"),
+                    abk.common.specs_phenotype.MeasurementTool("test4"),
+                ],
+            ),
+        ]
+        ds.participants = subs
+
+        # Test
+        ds.write_phenotype(tmp_root / "output_example1")
+        assert (tmp_root / "output_example1/phenotype/test1.tsv").exists()
+        assert (tmp_root / "output_example1/phenotype/test2.tsv").exists()
+        assert (tmp_root / "output_example1/phenotype/test1.json").exists()
+        assert (tmp_root / "output_example1/phenotype/test2.json").exists()
+        assert (tmp_root / "output_example1/phenotype/test3.tsv").exists()
+        assert (tmp_root / "output_example1/phenotype/test4.tsv").exists()
+
+        # Teardown
+        expected_files = [
+            "output_example1/phenotype/test1.tsv",
+            "output_example1/phenotype/test1.json",
+            "output_example1/phenotype/test2.tsv",
+            "output_example1/phenotype/test2.json",
+            "output_example1/phenotype/test3.tsv",
+            "output_example1/phenotype/test4.tsv",
+        ]
+        delete_files(tmp_root, expected_files)
 
 
 class TestParticipantsFromFiles:
