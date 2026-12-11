@@ -603,10 +603,13 @@ def get_json_files(
         file_found = False
 
         for file in files:
-            file_entities = dict(
-                e.split("-", 1)
-                for e in file.name.removesuffix(f"_{file_ending}.json").split("_")
-            )
+            if file.name == f"{file_ending}.json":
+                file_entities = {}
+            else:
+                file_entities = dict(
+                    e.split("-", 1)
+                    for e in file.name.removesuffix(f"_{file_ending}.json").split("_")
+                )
 
             if all(
                 file_entities[key] == entity_dict[key]
@@ -711,12 +714,18 @@ def get_files(
         files = [file for p in patterns for file in directory.glob(p)]
 
         for file in files:
-            file_entities = dict(
-                e.split("-", 1)
-                for e in file.name.split(f"_{file_ending}.{file_extension}")[0].split(
-                    "_"
-                )  # this should also work with .gz files
-            )
+            if file.name in (
+                f"{file_ending}.{file_extension}",
+                f"{file_ending}.{file_extension}.gz",
+            ):
+                file_entities = {}
+            else:
+                file_entities = dict(
+                    e.split("-", 1)
+                    for e in file.name.split(f"_{file_ending}.{file_extension}")[
+                        0
+                    ].split("_")  # this should also work with .gz files
+                )
 
             if all(
                 file_entities[key] == entity_dict[key]
