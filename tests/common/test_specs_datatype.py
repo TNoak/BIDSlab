@@ -53,21 +53,21 @@ class TestDatatype:
     def test_tasks_from_files(self, tmp_root, monkeypatch, generate_task_json):
         # Setup
         files = [
-            "sub-0_task-someTask_motion.json",
-            "sub-0_task-rest_motion.json",
-            "sub-1_task-other_motion.json",
+            "test/sub-0/motion/sub-0_task-someTask_motion.json",
+            "test/sub-0/motion/sub-0_task-rest_motion.json",
+            "test/sub-0/motion/sub-1_task-other_motion.json",
         ]
         make_files(tmp_root, files)
         generate_task_json(
-            filename="sub-0_task-someTask_motion.json",
+            filename="test/sub-0/motion/sub-0_task-someTask_motion.json",
             TaskName="someTask",
         )
         generate_task_json(
-            filename="sub-0_task-rest_motion.json",
+            filename="test/sub-0/motion/sub-0_task-rest_motion.json",
             TaskName="rest",
         )
         generate_task_json(  # TODO remove
-            filename="sub-1_task-other_motion.json",
+            filename="test/sub-0/motion/sub-1_task-other_motion.json",
             TaskName="other",
         )
 
@@ -80,7 +80,9 @@ class TestDatatype:
             mock_get_top_level_entities,
         )
 
-        datatype = abk.common.specs_datatype.Datatype(tmp_root, "motion")
+        datatype = abk.common.specs_datatype.Datatype(
+            tmp_root / "test/sub-0/motion", "motion"
+        )
 
         # Test
         tasks = datatype.tasks
@@ -153,13 +155,17 @@ class TestDatatype:
 class TestCreateTasks:
     def test_create_tasks_eeg(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
-        files = ["sub-0_task-task0_eeg.json", "sub-0_task-task1_eeg.json"]
+        files = [
+            "test/sub-0/eeg/sub-0_task-task0_eeg.json",
+            "test/sub-0/eeg/sub-0_task-task1_eeg.json",
+        ]
+        make_files(tmp_root, files)
         generate_task_json(
-            filename="sub-0_task-task0_eeg.json",
+            filename="test/sub-0/eeg/sub-0_task-task0_eeg.json",
             TaskName="task0",
         )
         generate_task_json(
-            filename="sub-0_task-task1_eeg.json",
+            filename="test/sub-0/eeg/sub-0_task-task1_eeg.json",
             TaskName="task1",
         )
 
@@ -172,7 +178,9 @@ class TestCreateTasks:
             mock_get_top_level_entities,
         )
 
-        datatype = abk.common.specs_datatype.Datatype(tmp_root, "eeg")
+        datatype = abk.common.specs_datatype.Datatype(
+            tmp_root / "test/sub-0/eeg", "eeg"
+        )
 
         # Test
         abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
@@ -186,13 +194,17 @@ class TestCreateTasks:
 
     def test_create_tasks_ieeg(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
-        files = ["sub-0_task-task0_ieeg.json", "sub-0_task-task1_ieeg.json"]
+        files = [
+            "test/sub-0/ieeg/sub-0_task-task0_ieeg.json",
+            "test/sub-0/ieeg/sub-0_task-task1_ieeg.json",
+        ]
+        make_files(tmp_root, files)
         generate_task_json(
-            filename="sub-0_task-task0_ieeg.json",
+            filename="test/sub-0/ieeg/sub-0_task-task0_ieeg.json",
             TaskName="task0",
         )
         generate_task_json(
-            filename="sub-0_task-task1_ieeg.json",
+            filename="test/sub-0/ieeg/sub-0_task-task1_ieeg.json",
             TaskName="task1",
         )
 
@@ -205,7 +217,9 @@ class TestCreateTasks:
             mock_get_top_level_entities,
         )
 
-        datatype = abk.common.specs_datatype.Datatype(tmp_root, "ieeg")
+        datatype = abk.common.specs_datatype.Datatype(
+            tmp_root / "test/sub-0/ieeg", "ieeg"
+        )
 
         # Test
         abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
@@ -219,13 +233,17 @@ class TestCreateTasks:
 
     def test_create_tasks_emg(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
-        files = ["sub-0_task-task0_emg.json", "sub-0_task-task1_emg.json"]
+        files = [
+            "test/sub-0/emg/sub-0_task-task0_emg.json",
+            "test/sub-0/emg/sub-0_task-task1_emg.json",
+        ]
+        make_files(tmp_root, files)
         generate_task_json(
-            filename="sub-0_task-task0_emg.json",
+            filename="test/sub-0/emg/sub-0_task-task0_emg.json",
             TaskName="task0",
         )
         generate_task_json(
-            filename="sub-0_task-task1_emg.json",
+            filename="test/sub-0/emg/sub-0_task-task1_emg.json",
             TaskName="task1",
         )
 
@@ -238,7 +256,9 @@ class TestCreateTasks:
             mock_get_top_level_entities,
         )
 
-        datatype = abk.common.specs_datatype.Datatype(tmp_root, "emg")
+        datatype = abk.common.specs_datatype.Datatype(
+            tmp_root / "test/sub-0/emg", "emg"
+        )
 
         # Test
         abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
@@ -252,13 +272,17 @@ class TestCreateTasks:
 
     def test_create_tasks_motion(self, tmp_root, generate_task_json, monkeypatch):
         # Setup
-        files = ["sub-0_task-task0_motion.json", "sub-0_task-task1_motion.json"]
+        files = [
+            "test/sub-0/motion/sub-0_task-task0_motion.json",
+            "test/sub-0/motion/sub-0_task-task1_motion.json",
+        ]
+        make_files(tmp_root, files)
         generate_task_json(
-            filename="sub-0_task-task0_motion.json",
+            filename="test/sub-0/motion/sub-0_task-task0_motion.json",
             TaskName="task0",
         )
         generate_task_json(
-            filename="sub-0_task-task1_motion.json",
+            filename="test/sub-0/motion/sub-0_task-task1_motion.json",
             TaskName="task1",
         )
 
@@ -271,7 +295,9 @@ class TestCreateTasks:
             mock_get_top_level_entities,
         )
 
-        datatype = abk.common.specs_datatype.Datatype(tmp_root, "motion")
+        datatype = abk.common.specs_datatype.Datatype(
+            tmp_root / "test/sub-0/motion", "motion"
+        )
 
         # Test
         abk.common.specs_datatype.create_tasks(datatype, {"task-task0", "task-task1"})
