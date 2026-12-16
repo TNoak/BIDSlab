@@ -13,7 +13,6 @@ This module implements Func-specific classes.
 
 import os
 import pathlib
-
 from collections.abc import MutableMapping, MutableSequence, Sequence
 from dataclasses import asdict
 from typing import (
@@ -46,15 +45,15 @@ from bidslab.utils.exceptions import (
 from bidslab.utils.helpers import (
     append_path,
     get_files,
+    get_higher_directories,
     get_json_files,
     get_next_entity_ids,
+    load_nii_data,
     parse_json_sidecar,
     set_attr_from_dict,
     write_entities,
-    write_nii,
     write_json,
-    get_higher_directories,
-    load_nii_data,
+    write_nii,
 )
 from bidslab.utils.string_manipulation import to_snakecase
 
@@ -101,7 +100,7 @@ class FuncData(MRICommonMetadata):
 
     Parameters
     ----------
-    chunk :
+    chunk : FuncChunk
         Top level chunk entity.
     file_ending : str
         Ending/Type of the data files (`bold`).
@@ -142,7 +141,7 @@ class FuncData(MRICommonMetadata):
             self.repetition_time is None  # type: ignore[redundant-expr]
             and self.volume_timing is None  # type: ignore[redundant-expr]
         ):
-            # warning both fields are mutually exculsive but one must be set
+            # warning both fields are mutually exclusive but one must be set
             warn(
                 "Field `repetition_time` and `volume_timing` are "
                 "mutually exclusive. Exactly one of them must be set.",
@@ -180,18 +179,17 @@ class FuncData(MRICommonMetadata):
                 self._datafile_extension = data_file.name.split(".", 1)[1]
                 self._data = load_nii_data(path=data_file)
                 return self._data
-            else:
-                data_file = get_files(
-                    self._chunk.root,
-                    "ome.zarr",
-                    self._file_ending,
-                    self._chunk.get_top_level_entities(),
-                )
-                if data_file is not None:
-                    self._datafile_extension = "ome.zarr"
-                    if not get_settings_value("IGNORE_NOT_IMPLEMENTED"):
-                        raise NotImplementedError
-                    return self._data
+            data_file = get_files(
+                self._chunk.root,
+                "ome.zarr",
+                self._file_ending,
+                self._chunk.get_top_level_entities(),
+            )
+            if data_file is not None:
+                self._datafile_extension = "ome.zarr"
+                if not get_settings_value("IGNORE_NOT_IMPLEMENTED"):
+                    raise NotImplementedError
+                return self._data
         return self._data
 
     @data.setter
@@ -208,7 +206,6 @@ class FuncData(MRICommonMetadata):
         output_path : os.PathLike | str
             The path where the output files will be written.
         """
-
         path_json = append_path(output_path, f"_{self._file_ending}.json")
         path_data = append_path(
             output_path, f"_{self._file_ending}.{self._datafile_extension}"
@@ -882,8 +879,7 @@ class FuncRun(Run):
             self._modalities = value
         else:
             raise TypeError(
-                "Field `Modality` must be a "
-                "list of FuncCorrespondingModality objects"
+                "Field `Modality` must be a list of FuncCorrespondingModality objects"
             )
 
     @property
@@ -1144,8 +1140,7 @@ class FuncReconstruction(Entity):
             self._directions = value
         else:
             raise TypeError(
-                "Field `Direction` must be a "
-                "list of FuncPhaseEncodingDirection objects"
+                "Field `Direction` must be a list of FuncPhaseEncodingDirection objects"
             )
 
     def get_top_level_entities(self) -> list[str | Any]:
