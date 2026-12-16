@@ -26,9 +26,11 @@ from bidslab.extensions.eeg import EEG_SCHEMAS, EEGTask
 from bidslab.extensions.emg import EMG_SCHEMAS, EMGTask
 from bidslab.extensions.ieeg import IEEGTask
 from bidslab.extensions.motion import MOTION_SCHEMAS, MotionTask
+from bidslab.extensions.mri.func import FUNC_SCHEMAS, FuncTask
 from bidslab.settings import get_settings_value
 from bidslab.utils.exceptions import TopLevelEntityNotLinkedWarning
 from bidslab.utils.helpers import (
+    get_higher_directories,
     get_json_files,
     get_next_entity_ids,
     parse_json_sidecar,
@@ -42,7 +44,7 @@ if TYPE_CHECKING:
 
 # Datatypes that can contain task information in BIDS
 DATATYPES_WITH_TASKS = {
-    # "anat",  # needs special implementation
+    "anat",  # needs special implementation
     "meg",
     "eeg",
     "ieeg",
@@ -51,6 +53,100 @@ DATATYPES_WITH_TASKS = {
     "nirs",
     "motion",
     "emg",
+    "func",
+}
+
+# dict with the ending for sidecar files for the datatypes
+DATATYPE_FILEENDINGS = {
+    "anat": {
+        "Chimap",
+        "M0map",
+        "MTRmap",
+        "MTVmap",
+        "MTsat",
+        "MWFmap",
+        "PDmap",
+        "R1map",
+        "R2map",
+        "R2starmap",
+        "RB1map",
+        "S0map",
+        "T1map",
+        "T1rho",
+        "T2map",
+        "T2starmap",
+        "TB1map",
+        "FLAIR",
+        "PDT2",
+        "PDw",
+        "T1w",
+        "T2starw",
+        "T2w",
+        "UNIT1",
+        "angio",
+        "implaneT1",
+        "inplaneT2",
+    },
+    "func": {"bold", "sbref", "cbv", "noRF"},
+    "dwi": {
+        "dwi",
+        "sbref",
+        "ADC",
+        "FA",
+        "S0map",
+        "colFA",
+        "expADC",
+        "trace",
+    },
+    "perf": {"asl", "m0scan", "noRF"},
+    "fmap": {
+        "epi",
+        "fieldmap",
+        "magnitude",
+        "magnitude1",
+        "magnitude2",
+        "phase1",
+        "phase2",
+        "phasediff",
+        "TB1AFI",
+        "TB1DAM",
+        "TB1EPI",
+        "TB1RFM",
+        "TB1SRGE",
+        "TB1TFL",
+        "TB1map",
+        "RB1COR",
+        "RB1map",
+    },
+    "meg": "meg",
+    "eeg": "eeg",
+    "ieeg": "ieeg",
+    "beh": "beh",
+    "pet": "pet",
+    "micr": {
+        "2PE",
+        "BF",
+        "CARS",
+        "CONF",
+        "DIC",
+        "DF",
+        "FLUO",
+        "MPE",
+        "NLO",
+        "OCT",
+        "PC",
+        "PLI",
+        "SEM",
+        "SPIM",
+        "SR",
+        "TEM",
+        "XPCT",
+        "uCT",
+    },
+    "nirs": "nirs",
+    "motion": "motion",
+    "mrs": {"mrsi", "mrsref", "svs", "unloc"},
+    "emg": "emg",
 }
 
 
@@ -247,10 +343,14 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
     for task_id in task_ids:
         entities = cls.get_top_level_entities()
         entities.append(task_id)
-        # TODO check if this works with mri modalities
-        json_path = get_json_files(cls.root, cls.datatype_name, entities)
+
+        json_path = get_json_files(
+            get_higher_directories(cls.root),
+            DATATYPE_FILEENDINGS[cls.datatype_name],
+            entities,
+        )
         if not json_path:
-            raise FileNotFoundError
+            raise FileNotFoundError("No suitable json sidecar found.")
 
         match cls.datatype_name:
             case "eeg":
@@ -309,6 +409,21 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                         )
                     }
                 )
+            case "func":
+                data = parse_json_sidecar(
+                    json_path, schemas=FUNC_SCHEMAS, string_manipulation=to_snakecase
+                )
+                cls._tasks.update(
+                    {
+                        task_id: FuncTask(
+                            task_id=task_id,
+                            base_path=cls.root,
+                            datatype=cls,
+                            **data["task"],
+                        )
+                    }
+                )
+
             case _:
                 if not get_settings_value("IGNORE_NOT_IMPLEMENTED"):
                     raise NotImplementedError
