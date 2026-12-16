@@ -19,10 +19,11 @@ from bidslab.common.specs_misc import (
     Hardware,
     Institution,
 )
+from bidslab.utils.string_manipulation import to_snakecase
 
 
 @dataclass(slots=True)
-class DeidentificationMethodCodeSequence:
+class DeidentificationMethodCode:
     """
     Describes the mechanism used to protect the patients identity.
 
@@ -67,8 +68,9 @@ class MRIHardware(Hardware):
     number_recieve_coil_active_elements : int | None, optional
         The number of active RF elements used by the receive coil.
     gradient_set_type : str | None, optional
-        It should be possible to infer the gradient coil from the scanner model, if not then
-        the specifications of the actual gradient coil should be reported independently.
+        It should be possible to infer the gradient coil from the scanner
+        model, if not then the specifications of the actual gradient coil
+        should be reported independently.
     mr_transmit_coil_sequence : str | None, optional
         This is a relevant field if a non-standard transmit coil is used.
     matrix_coil_mode : str | None, optional
@@ -148,8 +150,9 @@ class MRICommonMetadata:
     spoiling_type : str | None, optional
         Specifies which spoiling method(s) are used by a spoiled sequence.
     spoiling_rf_phase_increment : float | int | None, optional
-        The amount of incrementation described in degrees, which is applied to
-        the phase of the excitation pulse at each TR period for achieving RF spoiling.
+        The amount of incrementation described in degrees, which is
+        applied to the phase of the excitation pulse at each TR
+        period for achieving RF spoiling.
     spoiling_gradient_moment : float | int | None, optional
         Zeroth moment of the spoiler gradient lobe in
         millitesla times second per meter (mT.s/m).
@@ -179,22 +182,24 @@ class MRICommonMetadata:
         lines in the phase-encoding direction, defined based on the size
         of the reconstructed image in the phase direction.
     mixing_time : float | int | None, optional
-        In the context of a stimulated- and spin-echo 3D EPI sequence for B1+ mapping or a
-        stimulated-echo MRS sequence, corresponds to the interval between spin- and
-        stimulated-echo pulses. In the context of a diffusion-weighted double spin-echo
-        sequence, corresponds to the interval between two successive diffusion
-        sensitizing gradients, specified in seconds.
+        In the context of a stimulated- and spin-echo 3D EPI sequence for
+        B1+ mapping or a stimulated-echo MRS sequence, corresponds to the
+        interval between spin- and stimulated-echo pulses. In the context
+        of a diffusion-weighted double spin-echo sequence, corresponds to
+        the interval between two successive diffusion sensitizing
+        gradients, specified in seconds.
     phase_encoding_direction : str | None, optional
-        The letters i, j, k correspond to the first, second and third axis of the data in
-        the NIFTI file. The polarity of the phase encoding is assumed to go from zero
-        index to maximum index unless - sign is present (then the order is
-        reversed - starting from the highest index instead of zero).
+        The letters i, j, k correspond to the first, second and third axis
+        of the data in the NIFTI file. The polarity of the phase encoding is
+        assumed to go from zero index to maximum index unless - sign is
+        present (then the order is reversed - starting from the highest
+        index instead of zero).
     total_readout_time : float | int | None, optional
         This is actually the ”effective” total readout time, defined as the readout
         duration, specified in seconds, that would have generated data with the
         given level of distortion.
     echo_time : Sequence[float | int] | float | int | None, optional
-        The echo time (TE) for the acquisition, specified in seconds.
+        The echo time for the acquisition, specified in seconds.
     inversion_time : float | int | None, optional
         The inversion time (TI) for the acquisition, specified in seconds.
     dwell_time : float | int | None, optional
@@ -216,15 +221,19 @@ class MRICommonMetadata:
         denotes a decreased value with respect to the contrast suffix.
     multiband_acceleration_factor : float | int | None, optional
         The multiband factor, for multiband acquisitions.
-    anatomical_landmark_coordinates : Mapping[str, Sequence[float]] | None, optional
+    anatomical_landmark_coordinates : (
+        Mapping[str, Sequence[float]] | None
+    ), optional
         Key-value pairs of the labels and 3-D digitized
         position of anatomical landmarks.
     b0_field_identifier : Sequence[str] | str | None, optional
-        Unique string within one participant's tree, shared only by the images meant to be
-        used as inputs for the estimation of a particular instance of the B0 field estimation.
+        Unique string within one participant's tree, shared only
+        by the images meant to be used as inputs for the estimation
+        of a particular instance of the B0 field estimation.
     b0_field_source : Sequence[str] | str | None, optional
-        This field states the B0 field estimation designated by the "B0FieldIdentifier" that
-        may be used to correct the dataset for distortions caused by B0 inhomogeneities.
+        This field states the B0 field estimation designated by the
+        "B0FieldIdentifier" that may be used to correct the dataset
+        for distortions caused by B0 inhomogeneities.
     body_part : str | None, optional
         Body part of the organ / body region scanned.
     body_part_details : str | None, optional
@@ -233,16 +242,18 @@ class MRICommonMetadata:
         BodyPartDetailsOntology of ontology used for BodyPartDetails.
     deidentification_method : Sequence[str] | None, optional
         A description of the mechanism or method used to remove the Patient's identity.
-    deidentification_method_code_sequence : Sequence[DeidentificationMethodCodeSequence] | None, optional
+    deidentification_method_code_sequence : (
+        Sequence[DeidentificationMethodCode] | None
+    ), optional
         A sequence of code objects describing the mechanism or
         method use to remove the Patient's identity.
     """
 
     # Hardware
-    hardware: MRIHardware | None = None
+    _hardware: MRIHardware | None = None
 
     # Institution
-    institution: Institution | None = None
+    _institution: Institution | None = None
 
     # Sequence Specifics
     pulse_sequence_type: str | None = None
@@ -310,6 +321,79 @@ class MRICommonMetadata:
 
     # Deidentification information
     deidentification_method: Sequence[str] | None = None
-    deidentification_method_code_sequence: (
-        Sequence[DeidentificationMethodCodeSequence] | None
+    _deidentification_method_code_sequence: (
+        Sequence[DeidentificationMethodCode] | None
     ) = None
+
+    @property
+    def deidentification_method_code_sequence(
+        self,
+    ) -> Sequence[DeidentificationMethodCode] | None:
+        # numpydoc ignore=RT01
+        """Return deidentification method code metadata linked to the MRI recording."""
+        return self._deidentification_method_code_sequence
+
+    @deidentification_method_code_sequence.setter
+    def deidentification_method_code_sequence(
+        self, value: Sequence[Mapping | DeidentificationMethodCode]
+    ) -> None:
+        # numpydoc ignore=GL08
+        if isinstance(value, Sequence):
+            if all(isinstance(v, Mapping) for v in value):
+                self._deidentification_method_code_sequence = []
+                for v in value:
+                    assert isinstance(v, Mapping)
+                    self._deidentification_method_code_sequence.append(
+                        DeidentificationMethodCode(**v)
+                    )
+            elif all(isinstance(v, DeidentificationMethodCode) for v in value):
+                assert isinstance(value, Sequence)
+                self._deidentification_method_code_sequence = value  # type: ignore[assignment]
+            else:
+                raise TypeError(
+                    "Field `DeidentificationMethodCodeSequence` must be a "
+                    "`DeidentificationMethodCode` object sequence."
+                )
+        else:
+            raise TypeError(
+                "Field `DeidentificationMethodCodeSequence` must be a "
+                "`DeidentificationMethodCode` object sequence."
+            )
+
+    @property
+    def hardware(self) -> MRIHardware | None:
+        # numpydoc ignore=RT01
+        """Return hardware metadata linked to the MRI recording."""
+        return self._hardware
+
+    @hardware.setter
+    def hardware(self, value: Mapping | MRIHardware) -> None:
+        # numpydoc ignore=GL08
+        if isinstance(value, Mapping):
+            hardware_data = {}
+            for k, v in value.items():
+                hardware_data[to_snakecase(k)] = v
+            self._hardware = MRIHardware(**hardware_data)
+        elif isinstance(value, MRIHardware):
+            self._hardware = value
+        else:
+            raise TypeError("Field `Hardware` must be an MRIHardware object")
+
+    @property
+    def institution(self) -> Institution | None:
+        # numpydoc ignore=RT01
+        """Return institution metadata linked to the MRI recording."""
+        return self._institution
+
+    @institution.setter
+    def institution(self, value: Mapping | Institution) -> None:
+        # numpydoc ignore=GL08
+        if isinstance(value, Mapping):
+            institution_data = {}
+            for k, v in value.items():
+                institution_data[to_snakecase(k)] = v
+            self._institution = Institution(**institution_data)
+        elif isinstance(value, Institution):
+            self._institution = value
+        else:
+            raise TypeError("Field `Institution` must be an Institution object")
