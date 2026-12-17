@@ -26,8 +26,8 @@ from bidslab.extensions.eeg import EEG_SCHEMAS, EEGTask
 from bidslab.extensions.emg import EMG_SCHEMAS, EMGTask
 from bidslab.extensions.ieeg import IEEG_SCHEMAS, IEEGTask
 from bidslab.extensions.motion import MOTION_SCHEMAS, MotionTask
-from bidslab.extensions.mri.func import FUNC_SCHEMAS, FuncTask
 from bidslab.extensions.mri.anat import ANAT_SCHEMAS, AnatTask
+from bidslab.extensions.mri.func import FUNC_SCHEMAS, FuncTask
 from bidslab.settings import get_settings_value
 from bidslab.utils.exceptions import TopLevelEntityNotLinkedWarning
 from bidslab.utils.helpers import (
@@ -350,7 +350,7 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
             DATATYPE_FILEENDINGS[cls.datatype_name],
             entities,
         )
-        if not json_path and (cls.datatype_name != "anat"):
+        if not json_path:
             raise FileNotFoundError("No suitable json sidecar found.")
 
         match cls.datatype_name:
@@ -425,32 +425,21 @@ def create_tasks(cls: Datatype, task_ids: set[str]) -> None:
                     }
                 )
             case "anat":
-                if json_path is not None:
-                    data = parse_json_sidecar(
-                        json_path,
-                        schemas=ANAT_SCHEMAS,
-                        string_manipulation=to_snakecase,
-                    )
-                    cls._tasks.update(
-                        {
-                            task_id: AnatTask(
-                                task_id=task_id,
-                                base_path=cls.root,
-                                datatype=cls,
-                                **data["task"],
-                            )
-                        }
-                    )
-                else:
-                    cls._tasks.update(
-                        {
-                            task_id: AnatTask(
-                                task_id=task_id,
-                                base_path=cls.root,
-                                datatype=cls,
-                            )
-                        }
-                    )
+                data = parse_json_sidecar(
+                    json_path,
+                    schemas=ANAT_SCHEMAS,
+                    string_manipulation=to_snakecase,
+                )
+                cls._tasks.update(
+                    {
+                        task_id: AnatTask(
+                            task_id=task_id,
+                            base_path=cls.root,
+                            datatype=cls,
+                            **data["task"],
+                        )
+                    }
+                )
 
             case _:
                 if not get_settings_value("IGNORE_NOT_IMPLEMENTED"):
