@@ -13,7 +13,6 @@ This module implements Anat-specific classes.
 
 import os
 import pathlib
-
 from collections.abc import MutableMapping, MutableSequence, Sequence
 from dataclasses import asdict
 from typing import (
@@ -30,8 +29,6 @@ from bidslab.common.specs_misc import (
     Event,
     Institution,
     Run,
-    get_events_from_files,
-    write_events_to_files,
 )
 from bidslab.extensions.mri.mri_common import (
     MRICommonMetadata,
@@ -41,20 +38,19 @@ from bidslab.settings import get_settings_value
 from bidslab.utils.dict_manipulation import clean_dict
 from bidslab.utils.exceptions import (
     FieldEntryNotValidError,
-    FieldMissingWarning,
 )
 from bidslab.utils.helpers import (
     append_path,
     get_files,
+    get_higher_directories,
     get_json_files,
     get_next_entity_ids,
+    load_nii_data,
     parse_json_sidecar,
     set_attr_from_dict,
     write_entities,
-    write_nii,
     write_json,
-    get_higher_directories,
-    load_nii_data,
+    write_nii,
 )
 from bidslab.utils.string_manipulation import to_snakecase
 
@@ -259,8 +255,8 @@ class AnatChunk(Entity):
         Numeric chunk identifier used to resolve ``chunk-<index>`` entities.
     top_level_entity : AnatRun | AnatPart | AnatCorrespondingModality
         Top level entity object.
-    type : str
-        The type of data that is being handled.
+    anat_type : str
+        The anat_type of data that is being handled.
     virtual_entity : bool
         Parameter to distinguish virtual and real entities.
     **kwargs : Any
@@ -281,7 +277,7 @@ class AnatChunk(Entity):
         base_path: os.PathLike | str,
         chunk_id: int,
         top_level_entity: "AnatRun | AnatPart | AnatCorrespondingModality",
-        type: str,
+        anat_type: str,
         virtual_entity: bool = False,
         **kwargs: Any,
     ):
@@ -291,7 +287,7 @@ class AnatChunk(Entity):
             _virtual_entity=virtual_entity,
         )
 
-        self.type: str = type
+        self.anat_type: str = anat_type
 
         self.chunk_id = f"chunk-{chunk_id}"
 
@@ -315,13 +311,13 @@ class AnatChunk(Entity):
             entities = self.get_top_level_entities()
             directories = get_higher_directories(self.root)
 
-            if self.type not in {
+            if self.anat_type not in {
                 "non-parametric",
                 "non-parametric-UNIT1",
                 "parametric",
                 "defacemask",
             }:
-                warn(f"Unknown type given: {self.type}.", UserWarning)
+                warn(f"Unknown anat_type given: {self.anat_type}.", UserWarning)
                 return None
 
             file_endings_dict = {
@@ -330,7 +326,7 @@ class AnatChunk(Entity):
                 "parametric": ANAT_PARAMETRIC_SMRI_SUFFIX,
                 "defacemask": "defacemask",
             }
-            for ending in file_endings_dict[self.type]:
+            for ending in file_endings_dict[self.anat_type]:
                 json_path = get_json_files(directories, ending, entities)
                 json_content = {}
                 if json_path is not None:
@@ -398,8 +394,8 @@ class AnatPart(Entity):
         Part identifier used to resolve ``part-<label>`` entities.
     echo : AnatEcho
         Top level echo object.
-    type : str
-        The type of data that is being handled (defacemask).
+    anat_type : str
+        The anat_type of data that is being handled (defacemask).
     virtual_entity : bool
         Parameter to distinguish virtual and real entities.
     **kwargs : Any
@@ -416,7 +412,7 @@ class AnatPart(Entity):
         base_path: os.PathLike | str,
         part_id: str,
         echo: "AnatEcho",
-        type: str = "non-parametric",
+        anat_type: str = "non-parametric",
         virtual_entity: bool = False,
         **kwargs: Any,
     ):
@@ -433,7 +429,7 @@ class AnatPart(Entity):
             _virtual_entity=virtual_entity,
         )
 
-        self.type: str = type
+        self.anat_type: str = anat_type
 
         self._chunks: dict[str, AnatChunk] | None = None
 
@@ -458,7 +454,7 @@ class AnatPart(Entity):
                     base_path=self.root,
                     chunk_id=int(key.removeprefix("chunk-")),
                     top_level_entity=self,
-                    type=self.type,
+                    anat_type=self.anat_type,
                     virtual_entity=value,
                 )
 
@@ -523,8 +519,8 @@ class AnatEcho(Entity):
         Numeric echo identifier used to resolve ``echo-<index>`` entities.
     run : AnatRun
         Top level run object.
-    type : str
-        The type of data that is being handled (defacemask).
+    anat_type : str
+        The anat_type of data that is being handled (defacemask).
     virtual_entity : bool
         Parameter to distinguish virtual and real entities.
     **kwargs : Any
@@ -541,7 +537,7 @@ class AnatEcho(Entity):
         base_path: os.PathLike | str,
         echo_id: int,
         run: "AnatRun",
-        type: str = "non-parametric",
+        anat_type: str = "non-parametric",
         virtual_entity: bool = False,
         **kwargs: Any,
     ):
@@ -551,7 +547,7 @@ class AnatEcho(Entity):
             _virtual_entity=virtual_entity,
         )
 
-        self.type: str = type
+        self.anat_type: str = anat_type
 
         self.echo_id = f"echo-{echo_id}"
 
@@ -578,7 +574,7 @@ class AnatEcho(Entity):
                     base_path=self.root,
                     part_id=key.removeprefix("part-"),
                     echo=self,
-                    type=self.type,
+                    anat_type=self.anat_type,
                     virtual_entity=value,
                 )
 
@@ -643,8 +639,8 @@ class AnatCorrespondingModality(Entity):
         Modality identifier used to resolve ``mod-<label>`` entities.
     run : AnatRun
         Top level run object.
-    type : str
-        The type of data that is being handled (defacemask).
+    anat_type : str
+        The anat_type of data that is being handled (defacemask).
     virtual_entity : bool
         Parameter to distinguish virtual and real entities.
     **kwargs : Any
@@ -661,7 +657,7 @@ class AnatCorrespondingModality(Entity):
         base_path: os.PathLike | str,
         modality_id: str,
         run: "AnatRun",
-        type: str = "defacemask",
+        anat_type: str = "defacemask",
         virtual_entity: bool = False,
         **kwargs: Any,
     ):
@@ -671,7 +667,7 @@ class AnatCorrespondingModality(Entity):
             _virtual_entity=virtual_entity,
         )
 
-        self.type: str = type
+        self.anat_type: str = anat_type
 
         self.modality_id = modality_id
         if not modality_id.startswith("mod-"):
@@ -700,7 +696,7 @@ class AnatCorrespondingModality(Entity):
                     base_path=self.root,
                     chunk_id=int(key.removeprefix("chunk-")),
                     top_level_entity=self,
-                    type=self.type,
+                    anat_type=self.anat_type,
                     virtual_entity=value,
                 )
 
@@ -737,7 +733,7 @@ class AnatCorrespondingModality(Entity):
         """
         assert self.run is not None
         entities = self.run.get_top_level_entities()
-        entities.append(self.part_id)
+        entities.append(self.modality_id)
         return entities
 
     def write(self, output_path: os.PathLike | str) -> None:
@@ -789,7 +785,7 @@ class AnatRun(Run):
         )
 
         self._non_parametric_echos: dict[str, AnatEcho] | None = None
-        self._non_parametric_UNIT1_chunks: dict[str, AnatChunk] | None = None
+        self._non_parametric_unit1_chunks: dict[str, AnatChunk] | None = None
         self._parametric_chunks: dict[str, AnatChunk] | None = None
         self._defacemask_modalities: dict[str, AnatCorrespondingModality] | None = None
 
@@ -819,7 +815,7 @@ class AnatRun(Run):
                     base_path=self.root,
                     echo_id=int(key.removeprefix("echo-")),
                     run=self,
-                    type="non-parametric",
+                    anat_type="non-parametric",
                     virtual_entity=value,
                 )
 
@@ -845,11 +841,11 @@ class AnatRun(Run):
             raise TypeError("Field `Echo` must be a list of AnatEcho objects")
 
     @property
-    def non_parametric_UNIT1_chunks(self) -> dict[str, AnatChunk]:
+    def non_parametric_unit1_chunks(self) -> dict[str, AnatChunk]:
         # numpydoc ignore=RT01
         """Return UNIT1 chunks discovered for the non-parametric structural MRI run."""
-        if not self._non_parametric_UNIT1_chunks:
-            self._non_parametric_UNIT1_chunks = {}
+        if not self._non_parametric_unit1_chunks:
+            self._non_parametric_unit1_chunks = {}
 
             chunk_entities = get_next_entity_ids(
                 self.root,
@@ -858,32 +854,32 @@ class AnatRun(Run):
                 file_ending="UNIT1",
             )
             for key, value in chunk_entities.items():
-                self._non_parametric_UNIT1_chunks[key] = AnatChunk(
+                self._non_parametric_unit1_chunks[key] = AnatChunk(
                     base_path=self.root,
                     chunk_id=int(key.removeprefix("chunk-")),
                     top_level_entity=self,
-                    type="non-parametric-UNIT1",
+                    anat_type="non-parametric-UNIT1",
                     virtual_entity=value,
                 )
 
-        return self._non_parametric_UNIT1_chunks
+        return self._non_parametric_unit1_chunks
 
-    @non_parametric_UNIT1_chunks.setter
-    def non_parametric_UNIT1_chunks(
+    @non_parametric_unit1_chunks.setter
+    def non_parametric_unit1_chunks(
         self, value: MutableSequence[AnatChunk] | dict[str, AnatChunk]
     ) -> None:
         # numpydoc ignore=GL08
         if isinstance(value, MutableSequence):
             if all(isinstance(entry, AnatChunk) for entry in value):
-                self._non_parametric_UNIT1_chunks = {}
+                self._non_parametric_unit1_chunks = {}
                 for entry in value:
                     assert isinstance(entry, AnatChunk)
                     assert isinstance(entry.chunk_id, str)
-                    self._non_parametric_UNIT1_chunks.update({entry.chunk_id: entry})
+                    self._non_parametric_unit1_chunks.update({entry.chunk_id: entry})
             else:
                 raise TypeError("Field `Chunk` must be a list of AnatChunk objects")
         elif isinstance(value, dict):
-            self._non_parametric_UNIT1_chunks = value
+            self._non_parametric_unit1_chunks = value
         else:
             raise TypeError("Field `Chunk` must be a list of AnatChunk objects")
 
@@ -905,7 +901,7 @@ class AnatRun(Run):
                     base_path=self.root,
                     chunk_id=int(key.removeprefix("chunk-")),
                     top_level_entity=self,
-                    type="parametric",
+                    anat_type="parametric",
                     virtual_entity=value,
                 )
 
@@ -948,7 +944,7 @@ class AnatRun(Run):
                     base_path=self.root,
                     modality_id=key,
                     run=self,
-                    type="defacemask",
+                    anat_type="defacemask",
                     virtual_entity=value,
                 )
 
@@ -972,7 +968,8 @@ class AnatRun(Run):
                     self._defacemask_modalities.update({entry.modality_id: entry})
             else:
                 raise TypeError(
-                    "Field `Modality` must be a list of AnatCorrespondingModality objects"
+                    "Field `Modality` must be a list of "
+                    "AnatCorrespondingModality objects"
                 )
         elif isinstance(value, dict):
             self._defacemask_modalities = value
@@ -1305,7 +1302,7 @@ class AnatAcquisition(Entity):
     @property
     def contrast_enhancing_agents(self) -> dict[str, AnatContrastEnhancingAgent]:
         # numpydoc ignore=RT01
-        """Return contrast enhancing agents discovered for the structural MRI acquisition."""
+        """Return contrast enhancing agents discovered for the anat MRI acquisition."""
         if not self._contrast_enhancing_agents:
             self._contrast_enhancing_agents = {}
 
