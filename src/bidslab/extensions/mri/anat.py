@@ -1003,7 +1003,7 @@ class AnatRun(Run):
         """
         if self.non_parametric_echos is not None:
             write_entities(output_path, self.non_parametric_echos.values())
-        if self.non_parametric_uniit1_chunks is not None:
+        if self.non_parametric_unit1_chunks is not None:
             write_entities(output_path, self.non_parametric_unit1_chunks.values())
         if self.parametric_chunks is not None:
             write_entities(output_path, self.parametric_chunks.values())
