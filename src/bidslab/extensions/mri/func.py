@@ -303,65 +303,23 @@ class FuncChunk(Entity):
             entities = self.get_top_level_entities()
             directories = get_higher_directories(self.root)
 
-            json_paths_bold = get_json_files(directories, "bold", entities)
-            if json_paths_bold is not None:
-                json_content_bold = parse_json_sidecar(
-                    json_paths_bold, FUNC_SCHEMAS, string_manipulation=to_snakecase
-                )
+            file_endings = {"bold", "sbref", "cbv", "noRF"}
+            for ending in file_endings:
+                json_path = get_json_files(directories, ending, entities)
+                json_content = {}
+                if json_path is not None:
+                    json_content = parse_json_sidecar(
+                        json_path, FUNC_SCHEMAS, string_manipulation=to_snakecase
+                    )
+                    self._data_classes[ending] = FuncData(
+                        chunk=self,
+                        file_ending=ending,
+                        hardware=MRIHardware(**json_content["hardware"]),
+                        institution=Institution(**json_content["institution"]),
+                        _description=json_content["task"],
+                        **json_content["rest"],
+                    )
 
-                self._data_classes["bold"] = FuncData(
-                    chunk=self,
-                    file_ending="bold",
-                    hardware=MRIHardware(**json_content_bold["hardware"]),
-                    institution=Institution(**json_content_bold["institution"]),
-                    _description=json_content_bold["task"],
-                    **json_content_bold["rest"],
-                )
-
-            json_paths_cbv = get_json_files(directories, "cbv", entities)
-            if json_paths_cbv is not None:
-                json_content_cbv = parse_json_sidecar(
-                    json_paths_cbv, FUNC_SCHEMAS, string_manipulation=to_snakecase
-                )
-
-                self._data_classes["cbv"] = FuncData(
-                    chunk=self,
-                    file_ending="cbv",
-                    hardware=MRIHardware(**json_content_cbv["hardware"]),
-                    institution=Institution(**json_content_cbv["institution"]),
-                    _description=json_content_bold["task"],
-                    **json_content_cbv["rest"],
-                )
-
-            json_paths_sbref = get_json_files(directories, "sbref", entities)
-            if json_paths_sbref is not None:
-                json_content_sbref = parse_json_sidecar(
-                    json_paths_sbref, FUNC_SCHEMAS, string_manipulation=to_snakecase
-                )
-
-                self._data_classes["sbref"] = FuncData(
-                    chunk=self,
-                    file_ending="sbref",
-                    hardware=MRIHardware(**json_content_sbref["hardware"]),
-                    institution=Institution(**json_content_sbref["institution"]),
-                    _description=json_content_bold["task"],
-                    **json_content_sbref["rest"],
-                )
-
-            json_paths_norf = get_json_files(directories, "noRF", entities)
-            if json_paths_norf is not None:
-                json_content_norf = parse_json_sidecar(
-                    json_paths_norf, FUNC_SCHEMAS, string_manipulation=to_snakecase
-                )
-
-                self._data_classes["norf"] = FuncData(
-                    chunk=self,
-                    file_ending="noRF",
-                    hardware=MRIHardware(**json_content_norf["hardware"]),
-                    institution=Institution(**json_content_norf["institution"]),
-                    _description=json_content_bold["task"],
-                    **json_content_norf["rest"],
-                )
         return self._data_classes
 
     def get_top_level_entities(self) -> list[str | Any]:
@@ -423,7 +381,7 @@ class FuncPart(Entity):
         virtual_entity: bool = False,
         **kwargs: Any,
     ):
-        if part_id not in {"mag", "phase", "real", "imag"}:
+        if part_id not in {"mag", "phase", "real", "imag"} and not virtual_entity:
             raise FieldEntryNotValidError(
                 "Field `part_id` must be one of `mag`, `phase`, `real`, `imag`"
             )
@@ -638,7 +596,7 @@ class FuncCorrespondingModality(Entity):
     base_path : os.PathLike | str
         Directory containing modality-level fMRI files.
     modality_id : str
-        Modality identifier used to resolve ``echo-<label>`` entities.
+        Modality identifier used to resolve ``mod-<label>`` entities.
     run : FuncRun
         Top level run object.
     virtual_entity : bool
@@ -925,7 +883,7 @@ class FuncRun(Run):
             write_entities(output_path, self.echos.values())
         if self.modalities is not None:
             write_entities(output_path, self.modalities.values())
-        if self.events is not None:
+        if self.events:
             write_events_to_files(self, self.events, output_path)
 
 
