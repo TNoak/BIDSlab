@@ -96,10 +96,6 @@ DWI_SCHEMAS = {
     },
 }
 
-# TODO data part
-
-# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~+
-
 
 class DWIData(MRICommonMetadata):
     """
