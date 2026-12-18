@@ -27,9 +27,14 @@ from bidslab.extensions.ieeg import IEEG_SCHEMAS, IEEGTask
 from bidslab.extensions.motion import MOTION_SCHEMAS, MotionTask
 from bidslab.extensions.mri.anat import ANAT_SCHEMAS, AnatTask
 from bidslab.extensions.mri.dwi import DWIAcquisition
+from bidslab.extensions.mri.fmap import FmapAcquisition
 from bidslab.extensions.mri.func import FUNC_SCHEMAS, FuncTask
+from bidslab.extensions.mri.perf import PerfAcquisition
 from bidslab.settings import get_settings_value
-from bidslab.utils.exceptions import TopLevelEntityNotLinkedWarning
+from bidslab.utils.exceptions import (
+    FieldEntryNotValidError,
+    TopLevelEntityNotLinkedWarning,
+)
 from bidslab.utils.helpers import (
     get_higher_directories,
     get_json_files,
@@ -523,8 +528,32 @@ def create_other_entities(cls: Datatype) -> dict[str, Entity]:
                     virtual_entity=value,
                     datatype=cls,
                 )
-        case _:
+        case "perf":
+            acq_entities = get_next_entity_ids(
+                cls.root, "acq", cls.get_top_level_entities()
+            )
+            for key, value in acq_entities.items():
+                output_entities[key] = PerfAcquisition(
+                    base_path=cls.root,
+                    acquisition_id=key,
+                    virtual_entity=value,
+                    datatype=cls,
+                )
+        case "fmap":
+            acq_entities = get_next_entity_ids(
+                cls.root, "acq", cls.get_top_level_entities()
+            )
+            for key, value in acq_entities.items():
+                output_entities[key] = FmapAcquisition(
+                    base_path=cls.root,
+                    acquisition_id=key,
+                    virtual_entity=value,
+                    datatype=cls,
+                )
+        case "micr":
             if not get_settings_value("IGNORE_NOT_IMPLEMENTED"):
                 raise NotImplementedError
+        case _:
+            raise FieldEntryNotValidError("Given datatype name is invalid.")
 
     return output_entities
