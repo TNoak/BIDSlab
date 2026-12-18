@@ -132,7 +132,7 @@ class AnatData(MRICommonMetadata):
     chunk : AnatChunk
         Top level chunk entity.
     file_ending : str
-        Ending/Type of the data files (`bold`).
+        Ending/Type of the data files (eg. `T1w`).
     **kwargs : Any
         Optional inherited description metadata.
 
@@ -370,7 +370,7 @@ class AnatChunk(Entity):
 
     def write(self, output_path: os.PathLike | str) -> None:
         """
-        Write Chunk-level fMRI files.
+        Write Chunk-level structural MRI files.
 
         Parameters
         ----------

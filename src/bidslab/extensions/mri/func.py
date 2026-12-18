@@ -103,7 +103,7 @@ class FuncData(MRICommonMetadata):
     chunk : FuncChunk
         Top level chunk entity.
     file_ending : str
-        Ending/Type of the data files (`bold`).
+        Ending/Type of the data files (eg. `bold`).
     **kwargs : Any
         Optional inherited description metadata.
 

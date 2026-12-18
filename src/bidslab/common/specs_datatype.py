@@ -26,6 +26,7 @@ from bidslab.extensions.emg import EMG_SCHEMAS, EMGTask
 from bidslab.extensions.ieeg import IEEG_SCHEMAS, IEEGTask
 from bidslab.extensions.motion import MOTION_SCHEMAS, MotionTask
 from bidslab.extensions.mri.anat import ANAT_SCHEMAS, AnatTask
+from bidslab.extensions.mri.dwi import DWIAcquisition
 from bidslab.extensions.mri.func import FUNC_SCHEMAS, FuncTask
 from bidslab.settings import get_settings_value
 from bidslab.utils.exceptions import TopLevelEntityNotLinkedWarning
@@ -508,11 +509,22 @@ def create_other_entities(cls: Datatype) -> dict[str, Entity]:
     dict[str, Entity]
         Entities for the given datatype object.
     """
-    tasks: dict[str, Entity] = {}
+    output_entities: dict[str, Entity] = {}
 
     match cls.datatype_name:
+        case "dwi":
+            acq_entities = get_next_entity_ids(
+                cls.root, "acq", cls.get_top_level_entities()
+            )
+            for key, value in acq_entities.items():
+                output_entities[key] = DWIAcquisition(
+                    base_path=cls.root,
+                    acquisition_id=key,
+                    virtual_entity=value,
+                    datatype=cls,
+                )
         case _:
             if not get_settings_value("IGNORE_NOT_IMPLEMENTED"):
                 raise NotImplementedError
 
-    return tasks
+    return output_entities
