@@ -1020,7 +1020,6 @@ class Run[A: AcquisitionType](Entity):
                     )
 
                     column_names = data["columns"]
-                    columns = []
                     columns = [
                         Column(column_name, **data["rest"].pop(column_name, {}))
                         for column_name in column_names
@@ -1078,7 +1077,6 @@ class Run[A: AcquisitionType](Entity):
                     )
 
                     column_names = data["columns"]
-                    columns = []
                     columns = [
                         Column(column_name, **data["rest"].pop(column_name, {}))
                         for column_name in column_names
