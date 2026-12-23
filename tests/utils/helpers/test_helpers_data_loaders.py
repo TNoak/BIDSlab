@@ -1,4 +1,4 @@
-#  Copyright (c) 2026 by Lukas Behammer, Tobias Noak
+#  Copyright (c) 2026 by Tobias Noak
 #  University of Augsburg
 #  Department of Computer Science
 #  Chair of Informatics for Medical Technology
@@ -71,7 +71,7 @@ class TestGetDataDecorator:
 
     def test_existing_path_no_errors(self, tmp_root):
         # Setup
-        retrun_value = None
+        return_value = None
         files = ["test.tsv"]
         make_files(tmp_root, files)
 
@@ -80,15 +80,15 @@ class TestGetDataDecorator:
             return 1
 
         # Test
-        retrun_value = to_be_decorated(path=(tmp_root / files[0]))
-        assert retrun_value == 1
+        return_value = to_be_decorated(path=(tmp_root / files[0]))
+        assert return_value == 1
 
         # Teardown
         delete_files(tmp_root, files)
 
     def test_data_fetching_package_datalad(self, tmp_root, monkeypatch):
         # Setup
-        retrun_value = None
+        return_value = None
 
         @abk.utils.helpers.get_data()
         def to_be_decorated(*, path: pathlib.Path):
@@ -100,13 +100,13 @@ class TestGetDataDecorator:
         with abk.settings.override_settings_values(
             {"DATASET_FETCHING_PACKAGE": abk.settings.PackageFetching.DATALAD}
         ):
-            retrun_value = to_be_decorated(path=(tmp_root / "test.tsv"))
+            return_value = to_be_decorated(path=(tmp_root / "test.tsv"))
 
-        assert retrun_value == 1
+        assert return_value == 1
 
     def test_data_fetching_package_unknown(self, tmp_root):
         # Setup
-        retrun_value = None
+        return_value = None
 
         @abk.utils.helpers.get_data()
         def to_be_decorated(*, path: pathlib.Path):
@@ -119,8 +119,8 @@ class TestGetDataDecorator:
             with abk.settings.override_settings_values(
                 {"DATASET_FETCHING_PACKAGE": "some_package"}
             ):
-                retrun_value = to_be_decorated(path=tmp_root / "test.tsv")
-        assert retrun_value is None
+                return_value = to_be_decorated(path=tmp_root / "test.tsv")
+        assert return_value is None
 
 
 class TestLoadTSVData:
@@ -242,7 +242,7 @@ class TestLoadTSVData:
         files = ["test.tsv"]
         make_files(tmp_root, files)
 
-        used_package = "some_pacage"
+        used_package = "some_package"
 
         # Test
         with pytest.raises(

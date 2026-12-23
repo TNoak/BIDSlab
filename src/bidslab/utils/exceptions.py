@@ -182,8 +182,7 @@ class BadDirectoryStructureError(Exception):
     """
     Exception raised when the directory structure does not follow the BIDS standard.
 
-    Typical use cases include any time an objects
-    needs to access files located in higher directories.
+    Typical use cases include accessing files in higher directories.
     """
 
     pass

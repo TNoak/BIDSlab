@@ -6,7 +6,7 @@ electrode, recording, acquisition, and task models together with helper
 functions for parsing EEG sidecars and tabular metadata.
 """
 
-#  Copyright (c) 2026 by Lukas Behammer, Tobias Noak
+#  Copyright (c) 2026 by Tobias Noak
 #  University of Augsburg
 #  Department of Computer Science
 #  Chair of Informatics for Medical Technology
@@ -608,7 +608,10 @@ class IEEGRun(Run):
         self._description: MutableMapping = description
 
         super().__init__(
-            base_path=base_path, run_id=run_id, virtual_entity=virtual_entity
+            base_path=base_path,
+            run_id=run_id,
+            virtual_entity=virtual_entity,
+            acquisition=acquisition,
         )
 
         self.ieeg_reference: str = ieeg_reference
@@ -647,8 +650,6 @@ class IEEGRun(Run):
 
         self._data: pd.DataFrame | None = None
         self._events: Sequence[Event] | None = None
-
-        self._acquisition: IEEGAcquisition | None = acquisition
 
         # Try to set attributes from arguments
         set_attr_from_dict(self, kwargs)
@@ -1033,7 +1034,10 @@ class IEEGAcquisition(BaseAcquisition):
                             )
                         }
                     )
-                    warn("Run created with dummy data")
+                    warn(
+                        "iEEGRun created with dummy data since only a label was given.",
+                        UserWarning,
+                    )
             if all(isinstance(v, IEEGRun) for v in value):
                 self._runs = {}
                 for v in value:
@@ -1211,9 +1215,10 @@ def get_ieeg_channels(
     tsv_path : pathlib.Path | None
         Path to a BIDS ``*_channels.tsv`` file containing IEEG channel definitions.
         If provided, channel data is parsed from the TSV file.
-    json_path : pathlib.Path | None
-        Path to a BIDS ``*_channels.json`` sidecar file containing channel metadata.
-        If provided, column definitions are parsed from the JSON file.
+    json_path : pathlib.Path | Sequence[pathlib.Path] | None
+        Path or sequence of paths to a BIDS ``*_channels.json`` sidecar file
+        containing channel metadata. If provided, column definitions are parsed
+        from the JSON file(s).
 
     Returns
     -------
@@ -1268,11 +1273,12 @@ def get_ieeg_electrodes(
     Parameters
     ----------
     tsv_path : pathlib.Path | None
-        Path to a BIDS ``*_electrodes.tsv`` file containing EEG electrode definitions.
+        Path to a BIDS ``*_electrodes.tsv`` file containing IEEG electrode definitions.
         If provided, electrode data is parsed from the TSV file.
-    json_path : pathlib.Path | None
-        Path to a BIDS ``*_electrodes.json`` sidecar file containing electrode metadata.
-        If provided, column definitions are parsed from the JSON file.
+    json_path : pathlib.Path | Sequence[pathlib.Path] | None
+        Path or sequence of paths to a BIDS ``*_electrodes.json`` sidecar file
+        containing electrode metadata. If provided, column definitions are
+        parsed from the JSON file(s).
 
     Returns
     -------

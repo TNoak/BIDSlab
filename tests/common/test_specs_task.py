@@ -1,4 +1,4 @@
-#  Copyright (c) 2026 by Lukas Behammer, Tobias Noak
+#  Copyright (c) 2026 by Tobias Noak
 #  University of Augsburg
 #  Department of Computer Science
 #  Chair of Informatics for Medical Technology

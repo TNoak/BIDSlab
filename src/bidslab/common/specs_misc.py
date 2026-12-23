@@ -1020,7 +1020,6 @@ class Run[A: AcquisitionType](Entity):
                     )
 
                     column_names = data["columns"]
-                    columns = []
                     columns = [
                         Column(column_name, **data["rest"].pop(column_name, {}))
                         for column_name in column_names
@@ -1078,7 +1077,6 @@ class Run[A: AcquisitionType](Entity):
                     )
 
                     column_names = data["columns"]
-                    columns = []
                     columns = [
                         Column(column_name, **data["rest"].pop(column_name, {}))
                         for column_name in column_names
@@ -1308,7 +1306,7 @@ def get_events_from_files(
     )
 
     if json_files and not tsv_file:
-        warn("JSON file found, but no suitable TSV file available")
+        warn("JSON file found, but no suitable TSV file available.", UserWarning)
 
     if json_files:
         columns = parse_json_sidecar(json_files)

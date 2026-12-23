@@ -112,8 +112,13 @@ class TestJSONParser:
         )
 
         assert parsed["general"] == json_sidecar_schema[1]["general"]
-        assert parsed["rest"].pop("DatasetDOI", None) == "10.1234/example.doi"
-        assert parsed["rest"].pop("GeneratedBy", None) is not None
+        assert parsed["rest"].pop("DatasetDOI", None) == json_sidecar[1]["DatasetDOI"]
+        assert (
+            parsed["rest"].pop("SourceDatasets", None)
+            == json_sidecar[1]["SourceDatasets"]
+        )
+        assert parsed["rest"].pop("GeneratedBy", None) == json_sidecar[1]["GeneratedBy"]
+        assert parsed["rest"] == json_sidecar_schema[1]["rest"]
 
 
 class TestTSVParser:
