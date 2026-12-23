@@ -1306,7 +1306,7 @@ def get_events_from_files(
     )
 
     if json_files and not tsv_file:
-        warn("JSON file found, but no suitable TSV file available")
+        warn("JSON file found, but no suitable TSV file available.", UserWarning)
 
     if json_files:
         columns = parse_json_sidecar(json_files)

@@ -1034,7 +1034,10 @@ class IEEGAcquisition(BaseAcquisition):
                             )
                         }
                     )
-                    warn("Run created with dummy data")
+                    warn(
+                        "iEEGRun created with dummy data since only a label was given.",
+                        UserWarning,
+                    )
             if all(isinstance(v, IEEGRun) for v in value):
                 self._runs = {}
                 for v in value:

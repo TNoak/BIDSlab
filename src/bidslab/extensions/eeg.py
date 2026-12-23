@@ -1041,7 +1041,10 @@ class EEGAcquisition(BaseAcquisition):
                             )
                         }
                     )
-                    warn("Run created with dummy data")
+                    warn(
+                        "EEGRun created with dummy data since only a label was given.",
+                        UserWarning,
+                    )
             if all(isinstance(v, EEGRun) for v in value):
                 self._runs = {}
                 for v in value:
