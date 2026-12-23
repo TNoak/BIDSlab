@@ -611,7 +611,7 @@ class IEEGRun(Run):
             base_path=base_path,
             run_id=run_id,
             virtual_entity=virtual_entity,
-            _acquisition=acquisition,
+            acquisition=acquisition,
         )
 
         self.ieeg_reference: str = ieeg_reference

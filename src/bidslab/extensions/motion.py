@@ -388,7 +388,7 @@ class MotionRun(Run):
             base_path=base_path,
             run_id=run_id,
             virtual_entity=virtual_entity,
-            _acquisition=acquisition,
+            acquisition=acquisition,
         )
 
         self.recording_duration: int | float | None = None
