@@ -12,7 +12,15 @@ import os
 import pathlib
 import re
 import shutil
-from collections.abc import Callable, Iterable, Iterator, MutableSequence, Sequence
+from collections.abc import (
+    Callable,
+    Collection,
+    Iterable,
+    Iterator,
+    Mapping,
+    MutableSequence,
+    Sequence,
+)
 from functools import wraps
 from pathlib import Path
 from types import ModuleType
@@ -74,6 +82,24 @@ REQUIRED_ENTITIES_FOR_WRITING = {
     "tracksys",
     "task",
 }
+
+ALLOWED_BIDS_DATATYPES = (
+    "func",
+    "dwi",
+    "fmap",
+    "anat",
+    "perf",
+    "meg",
+    "eeg",
+    "ieeg",
+    "beh",
+    "pet",
+    "micr",
+    "nirs",
+    "motion",
+    "mrs",
+    "emg",
+)
 
 
 def set_attr_from_dict[T](obj: T, data: dict) -> None:
@@ -147,7 +173,7 @@ def set_attr_from_dict[T](obj: T, data: dict) -> None:
 
 def parse_json_sidecar(
     sidecar_path: pathlib.Path | Sequence[pathlib.Path],
-    schemas: dict[str, set[str]] | None = None,
+    schemas: Mapping[str, Collection[str]] | None = None,
     string_manipulation: Callable[[str], str] | None = None,
 ) -> dict:
     """
@@ -158,8 +184,8 @@ def parse_json_sidecar(
     descriptors that accompany imaging or physiological data files. This helper
     provides a thin UTF-8-aware wrapper around :py:func:`json.load`. It can also
     sort the output into multiple dictionaries described by input schemas, intended
-    to parse a json sidecar into izs various components, like task, hardware or
-    institution information.
+    to parse a json sidecar into its various components, like task, hardware or
+    institution information. This method implements the BIDS inheritance principle.
 
     Parameters
     ----------
@@ -167,8 +193,8 @@ def parse_json_sidecar(
         Path or list of Paths to the JSON sidecar file(s).
         The path is expected to point to a readable
         UTF-8 encoded ``.json`` file.
-    schemas : dict[str, set[str]] | None
-        Dictionary of keywords and their respective schema.
+    schemas : Mapping[str, Collection[str]] | None
+        Mapping of keywords and their respective schema.
     string_manipulation : Callable[[str], str] | None, optional
         Callable applied to each key.
 
@@ -178,7 +204,6 @@ def parse_json_sidecar(
         Parsed JSON content as a Python dictionary when schemas is None, or
         nested dictionaries following the given schemas with the remaining keys
         not used in the schemas in ``rest``.
-        This method implements the BIDS inheritance principle.
 
     Raises
     ------
@@ -553,7 +578,7 @@ def get_json_files(
     Parameters
     ----------
     path : pathlib.Path | Sequence[pathlib.Path]
-        Directories in which the companion files should be searched.
+        Directories in which the JSON companion files should be searched.
         Assumes that the lowest directory appears first in the sequence.
     file_ending : str
         Shared file name stem without extension, for example ``"motion"``.
@@ -646,7 +671,7 @@ def get_files(
     Parameters
     ----------
     path : pathlib.Path | Sequence[pathlib.Path]
-        Directories in which the companion files should be searched.
+        Directories in which the files should be searched.
     file_extension : str
         The searched file extension, e.g. ``"tsv"``.
     file_ending : str
@@ -950,27 +975,9 @@ def get_higher_directories(input_path: os.PathLike | str) -> Sequence[Path]:
     BadDirectoryStructureError
         Raised when the directory structure does not follow the expected standard.
     """
-    datatypes = (
-        "func",
-        "dwi",
-        "fmap",
-        "anat",
-        "perf",
-        "meg",
-        "eeg",
-        "ieeg",
-        "beh",
-        "pet",
-        "micr",
-        "nirs",
-        "motion",
-        "mrs",
-        "emg",
-    )
-
     path = pathlib.Path(input_path)
 
-    if path.name.startswith(datatypes):
+    if path.name.startswith(ALLOWED_BIDS_DATATYPES):
         directories = [path]
         directories.extend(get_higher_directories(path.parent))
         return directories
