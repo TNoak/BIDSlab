@@ -1003,12 +1003,14 @@ class EMGRun(Run):
         **kwargs: Any,
     ):
         super().__init__(
-            base_path=base_path, run_id=run_id, virtual_entity=virtual_entity, **kwargs
+            base_path=base_path,
+            run_id=run_id,
+            virtual_entity=virtual_entity,
+            _acquisition=acquisition,
+            **kwargs,
         )
 
         self._recordings: dict[str, EMGRecording] | None = None
-
-        self._acquisition: EMGAcquisition | None = acquisition
 
     # def __repr__(self) -> str:
     #     return f"<Run id=run-{self.run_id}>"

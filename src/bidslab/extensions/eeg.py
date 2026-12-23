@@ -621,7 +621,10 @@ class EEGRun(Run):
         **kwargs: Any,
     ):
         super().__init__(
-            base_path=base_path, run_id=run_id, virtual_entity=virtual_entity
+            base_path=base_path,
+            run_id=run_id,
+            virtual_entity=virtual_entity,
+            _acquisition=acquisition,
         )
 
         self.eeg_reference: str = eeg_reference
@@ -657,8 +660,6 @@ class EEGRun(Run):
 
         self._data: pd.DataFrame | None = None
         self._events: Sequence[Event] | None = None
-
-        self._acquisition: EEGAcquisition | None = acquisition
 
         # Try to set attributes from arguments
         set_attr_from_dict(self, kwargs)

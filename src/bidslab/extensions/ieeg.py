@@ -608,7 +608,10 @@ class IEEGRun(Run):
         self._description: MutableMapping = description
 
         super().__init__(
-            base_path=base_path, run_id=run_id, virtual_entity=virtual_entity
+            base_path=base_path,
+            run_id=run_id,
+            virtual_entity=virtual_entity,
+            _acquisition=acquisition,
         )
 
         self.ieeg_reference: str = ieeg_reference
@@ -647,8 +650,6 @@ class IEEGRun(Run):
 
         self._data: pd.DataFrame | None = None
         self._events: Sequence[Event] | None = None
-
-        self._acquisition: IEEGAcquisition | None = acquisition
 
         # Try to set attributes from arguments
         set_attr_from_dict(self, kwargs)
