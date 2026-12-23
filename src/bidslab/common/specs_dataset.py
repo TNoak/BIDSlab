@@ -474,7 +474,11 @@ class Dataset:
         """Get participants declared in the dataset."""
         if not self._participants:
             tsv_path = get_files(self.root, "tsv", "participants", [])
-            json_path = get_json_files(self.root, "participants", [])
+            json_path_seq = get_json_files(self.root, "participants", [])
+            if json_path_seq is not None:
+                json_path = json_path_seq[0]
+            else:
+                json_path = None
 
             self._participants = get_participants_from_files(
                 self, tsv_path=tsv_path, json_path=json_path
