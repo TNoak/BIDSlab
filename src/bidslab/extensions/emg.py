@@ -1375,9 +1375,10 @@ def get_emg_channels(
     tsv_path : pathlib.Path | None
         Path to a BIDS ``*_channels.tsv`` file containing EMG channel definitions.
         If provided, channel data is parsed from the TSV file.
-    json_path : pathlib.Path | None
-        Path to a BIDS ``*_channels.json`` sidecar file containing channel metadata.
-        If provided, column definitions are parsed from the JSON file.
+    json_path : pathlib.Path | Sequence[pathlib.Path] | None
+        Path or sequence of paths to a BIDS ``*_channels.json`` sidecar file
+        containing channel metadata. If provided, column definitions are parsed
+        from the JSON file.
 
     Returns
     -------
@@ -1434,9 +1435,10 @@ def get_emg_electrodes(
     tsv_path : pathlib.Path | None
         Path to a BIDS ``*_electrodes.tsv`` file containing EMG electrode definitions.
         If provided, electrode data is parsed from the TSV file.
-    json_path : pathlib.Path | None
-        Path to a BIDS ``*_electrodes.json`` sidecar file containing electrode metadata.
-        If provided, column definitions are parsed from the JSON file.
+    json_path : pathlib.Path | Sequence[pathlib.Path] | None
+        Path or sequence of paths to a BIDS ``*_electrodes.json`` sidecar file
+        containing electrode metadata. If provided, column definitions are
+        parsed from the JSON file(s).
 
     Returns
     -------
