@@ -57,7 +57,6 @@ from bidslab.utils.dict_manipulation import (
 from bidslab.utils.exceptions import (
     BadDirectoryStructureError,
     FieldNotValidError,
-    FileTypeUnsupportedWarning,
     MisusedDecoratorError,
     MultipleFilesFoundWarning,
     PathsSameWarning,
@@ -218,8 +217,6 @@ def parse_json_sidecar(
     --------
     :py:func:`load_tsv_data`
         Loads tabular companion data that may reference the parsed metadata.
-    :py:func:`get_tsv_json_files`
-        Locates TSV/JSON file pairs in a directory.
 
     Notes
     -----
@@ -601,9 +598,6 @@ def get_json_files(
     --------
     :py:func:`parse_json_sidecar`
         Parses the returned JSON sidecar.
-    :py:func:`get_tsv_json_files`
-        Function to retrieve TSV and JSON filenames where all entities
-        within the filename must appear in the entity chain.
     :py:func:`get_higher_directories`
         Retrieve the directory levels up to the dataset root.
     """
@@ -766,130 +760,6 @@ def get_files(
                     )
 
     return file_path
-
-
-# TODO add deprecated warning
-def get_tsv_json_files(  # ruff: ignore[C901]
-    path: pathlib.Path | Sequence[pathlib.Path],
-    file_name: str,
-    entity_chain: Sequence[str] | None = None,
-) -> tuple[pathlib.Path | None, pathlib.Path | None]:
-    """
-    Locate TSV and JSON companions for a shared base name or list of entity ids.
-
-    Many BIDS tabular resources are stored as ``.tsv`` or ``.tsv.gz`` files with an
-    optional sidecar JSON file that describes columns, units, or acquisition
-    metadata. This helper scans one or multiple directories and returns the lowest
-    level supported file of each type while warning about duplicates or
-    unsupported extensions.
-
-    Parameters
-    ----------
-    path : pathlib.Path | Sequence[pathlib.Path]
-        Directories in which the companion files should be searched.
-    file_name : str
-        Shared file name stem without extension, for example ``"participants"`` or
-        ``"sub-01_task-rest_physio"``. If an entity chain is also given this field
-        must only include the suffix and no entities (e.g. ``"participants"``).
-    entity_chain : Sequence[str] | None
-        Sequence containing all entity ids that the searched file
-        may contain, including virtual entities.
-
-    Returns
-    -------
-    tuple[pathlib.Path | None, pathlib.Path | None]
-        Two-item tuple ``(tsv_path, json_path)``. Each item is either the resolved
-        path of the first matching supported file or ``None`` when no such file is
-        present.
-
-    Warns
-    -----
-    FileTypeUnsupportedWarning
-        Emitted when a matching file has an unsupported extension.
-    MultipleFilesFoundWarning
-        Emitted when multiple supported TSV or JSON files are found.
-
-    See Also
-    --------
-    :py:func:`parse_json_sidecar`
-        Parses the returned JSON sidecar.
-    :py:func:`load_tsv_data`
-        Loads the returned TSV file into memory.
-
-    Notes
-    -----
-    ``.gz`` files are only accepted when their stem ends with ``.tsv`` so that
-    ``.tsv.gz`` resources are distinguished from arbitrary gzip files.
-
-    Examples
-    --------
-    >>> tsv_path, json_path = get_tsv_json_files(pathlib.Path("."), "participants")
-    >>> tsv_path.suffix in {".tsv", ".gz"}
-    True
-    """
-    # if only a single path/directory -> construct a list regardless
-    if isinstance(path, pathlib.Path):
-        directories = [path]
-    else:
-        directories = list(path)
-
-    tsv_path = None
-    json_path = None
-
-    for directory in directories:
-        files = directory.glob(f"{file_name}.*")
-        matching_files = []
-        if entity_chain is not None:
-            for file in files:
-                file_entities = file.name.split(".")[0].split("_")[:-1]
-                if set(file_entities).issubset(entity_chain):
-                    matching_files.append(file)
-        else:
-            matching_files = list(files)
-
-        for file in matching_files:
-            match file.suffix:
-                case ".tsv" | ".gz":
-                    if file.suffix == ".gz" and not file.stem.endswith(".tsv"):
-                        warn(
-                            f"File {file} has an unsupported extension. "
-                            f"Only .tsv[.gz] and .json are supported.",
-                            FileTypeUnsupportedWarning,
-                        )
-                        continue
-                    if not tsv_path:
-                        tsv_path = file
-                    else:
-                        warn(
-                            f"Multiple TSV files found for {file_name}. "
-                            f"Using the first one found: {tsv_path.name}",
-                            MultipleFilesFoundWarning,
-                        )
-                        continue
-
-                case ".json":
-                    if not json_path:
-                        json_path = file
-                    else:
-                        warn(
-                            f"Multiple JSON files found for {file_name}. Using "
-                            f"the first one found: {json_path.name}",
-                            MultipleFilesFoundWarning,
-                        )
-                    continue
-                case _:
-                    warn(
-                        f"File {file} has an unsupported extension. "
-                        f"Only .tsv and .json are supported.",
-                        FileTypeUnsupportedWarning,
-                    )
-
-            # this would skip higher directories but also
-            # warnings about multiple files would not be given
-
-            # if tsv_path is not None and json_path is not None:
-            #    return tsv_path, json_path
-    return tsv_path, json_path
 
 
 def add_object_to_sequence(

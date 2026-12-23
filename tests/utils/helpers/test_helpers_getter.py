@@ -10,7 +10,6 @@ import pathlib
 import pytest
 
 import bidslab as abk
-from bidslab.utils.exceptions import FileTypeUnsupportedWarning
 from tests.conftest import delete_files, make_files
 
 PATHS = [
@@ -121,6 +120,7 @@ class TestGetJsonFiles:
 
         # Test
         json_files = abk.utils.helpers.get_json_files(paths, file_ending, entity_chain)
+        assert len(json_files) == 2
         assert json_files[0] == pathlib.Path(tmp_root / files[0])
         assert json_files[1] == pathlib.Path(tmp_root / files[1])
 
@@ -225,6 +225,29 @@ class TestGetFiles:
         # Teardown
         delete_files(tmp_root, files)
 
+    def test_get_files_multiple_files_one_level(self, tmp_root):
+        # Setup
+        files = [
+            "testdir/anat/sub-0_task-0_run-0_test.tsv",
+            "testdir/anat/sub-0_task-0_run-1_test.tsv",
+            "testdir/anat/sub-0_task-0_test.edf",
+        ]
+        make_files(tmp_root, files)
+
+        paths = [tmp_root / "testdir/anat", tmp_root / "testdir"]
+        file_ending = "test"
+        entity_chain = ["sub-0", "task-0"]
+
+        # Test
+        with pytest.warns(abk.utils.exceptions.MultipleFilesFoundWarning):
+            file = abk.utils.helpers.get_files(
+                paths, "tsv", file_ending, entity_chain, allow_compression=True
+            )
+        assert file == pathlib.Path(tmp_root / files[1])
+
+        # Teardown
+        delete_files(tmp_root, files)
+
     def test_get_files_no_valid_files(self, tmp_root):
         # Setup
         files = [
@@ -243,161 +266,6 @@ class TestGetFiles:
             paths, "tsv", file_ending, entity_chain, allow_compression=True
         )
         assert file is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-
-class TestGetTsvJsonFiles:
-    def test_tsv_json_files(self, tmp_root):
-        # Setup
-        files = ["example_scans.tsv", "example_scans.json"]
-        make_files(tmp_root, files)
-
-        # Test
-        tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(tmp_root, "*_scans")
-        assert tsv_path == tmp_root / "example_scans.tsv"
-        assert json_path == tmp_root / "example_scans.json"
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_wrong_filename(self, tmp_root):
-        # Setup
-        files = ["example_scans.tsv", "example_scans.json"]
-        make_files(tmp_root, files)
-
-        # Test
-        tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-            tmp_root, "*wrong_name*"
-        )
-        assert tsv_path is None
-        assert json_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_filetype_unsupported(self, tmp_root):
-        # Setup
-        files = ["example_scans.csv"]
-        make_files(tmp_root, files)
-
-        # Test
-        with pytest.warns(FileTypeUnsupportedWarning):
-            tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-                tmp_root, "*_scans"
-            )
-        assert tsv_path is None
-        assert json_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_filetype_unsupported_compressed(self, tmp_root):
-        # Setup
-        files = ["example_scans.csv.gz"]
-        make_files(tmp_root, files)
-
-        # Test
-        with pytest.warns(FileTypeUnsupportedWarning):
-            tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-                tmp_root, "*_scans"
-            )
-        assert tsv_path is None
-        assert json_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_multiple_tsv(self, tmp_root):
-        # Setup
-        files = ["example_scans.tsv", "second_scans.tsv"]
-        make_files(tmp_root, files)
-
-        # Test
-        with pytest.warns(abk.utils.exceptions.MultipleFilesFoundWarning):
-            tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-                tmp_root, "*_scans"
-            )
-        assert tsv_path in (
-            tmp_root / "example_scans.tsv",
-            tmp_root / "second_scans.tsv",
-        )
-        assert json_path is None
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_multiple_json(self, tmp_root):
-        # Setup
-        files = ["example_scans.json", "second_scans.json"]
-        make_files(tmp_root, files)
-
-        # Test
-        with pytest.warns(abk.utils.exceptions.MultipleFilesFoundWarning):
-            tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-                tmp_root, "*_scans"
-            )
-        assert tsv_path is None
-        assert json_path in (
-            tmp_root / "example_scans.json",
-            tmp_root / "second_scans.json",
-        )
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_multiple_driectories(self, tmp_root):
-        # Setup
-        files = ["directory1/example_scans.json", "directory2/example_scans.tsv"]
-        make_files(tmp_root, files)
-
-        # Test
-        tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-            [tmp_root / "directory1", tmp_root / "directory2"], "*_scans"
-        )
-        assert json_path == tmp_root / "directory1/example_scans.json"
-        assert tsv_path == tmp_root / "directory2/example_scans.tsv"
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_entity_chain(self, tmp_root):
-        # Setup
-        files = [
-            "sub-0_ses-0_task-someTask_scans.json",
-            "sub-0_ses-0_task-someTask_scans.tsv",
-            "sub-1_ses-0_task-someTask_scans.json",
-            "sub-1_ses-0_task-someTask_scans.tsv",
-        ]
-        make_files(tmp_root, files)
-
-        # Test
-        tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-            tmp_root, "*_scans", ["sub-0", "ses-0", "task-someTask", "run-1"]
-        )
-        assert json_path == tmp_root / "sub-0_ses-0_task-someTask_scans.json"
-        assert tsv_path == tmp_root / "sub-0_ses-0_task-someTask_scans.tsv"
-
-        # Teardown
-        delete_files(tmp_root, files)
-
-    def test_tsv_json_files_entity_chain_no_suitable_files(self, tmp_root):
-        # Setup
-        files = [
-            "sub-0_ses-1_task-someTask_scans.json",
-            "sub-0_ses-1_task-someTask_scans.tsv",
-            "sub-1_ses-0_task-someTask_scans.json",
-            "sub-1_ses-0_task-someTask_scans.tsv",
-        ]
-        make_files(tmp_root, files)
-
-        # Test
-        tsv_path, json_path = abk.utils.helpers.get_tsv_json_files(
-            tmp_root, "*_scans", ["sub-0", "ses-0", "task-someTask", "run-1"]
-        )
-        assert json_path is None
-        assert tsv_path is None
 
         # Teardown
         delete_files(tmp_root, files)
