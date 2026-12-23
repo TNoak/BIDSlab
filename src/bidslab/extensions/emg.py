@@ -841,7 +841,7 @@ class EMGRecording(Recording):
         if self.coordinate_systems:
             for coordsystem in self.coordinate_systems:
                 # build correct output path (order of entities)
-                if coordsystem.name != "":
+                if coordsystem.name != "0":
                     if self._virtual_entity:
                         output_path_coordsystem = append_path(
                             output_path, f"_space-{coordsystem.name}_coordsystem.json"
