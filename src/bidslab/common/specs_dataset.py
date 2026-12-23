@@ -38,8 +38,9 @@ from bidslab.utils.exceptions import (
 from bidslab.utils.helpers import (
     add_object_to_sequence,
     copy_file,
+    get_files,
+    get_json_files,
     get_root_files,
-    get_tsv_json_files,
     parse_descriptive_tsv,
     parse_json_sidecar,
     set_attr_from_dict,
@@ -472,7 +473,9 @@ class Dataset:
         # numpydoc ignore=RT01
         """Get participants declared in the dataset."""
         if not self._participants:
-            tsv_path, json_path = get_tsv_json_files(self.root, "participants")
+            tsv_path = get_files(self.root, "tsv", "participants", [])
+            json_path = get_json_files(self.root, "participants", [])
+
             self._participants = get_participants_from_files(
                 self, tsv_path=tsv_path, json_path=json_path
             )
@@ -993,9 +996,8 @@ def get_phenotypes_from_files(
             measurement_tool_names.add(file.stem)
         for toolname in measurement_tool_names:
             measurement_columns = []
-            pht_tsv_path, pht_json_path = get_tsv_json_files(
-                pathlib.Path(pht_path), toolname
-            )
+            pht_tsv_path = get_files(pathlib.Path(pht_path), "tsv", toolname, [])
+            pht_json_path = get_json_files(pathlib.Path(pht_path), toolname, [])
 
             if pht_json_path:
                 column_data = parse_json_sidecar(pht_json_path)
