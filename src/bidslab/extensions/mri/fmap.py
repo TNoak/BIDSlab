@@ -13,7 +13,7 @@ This module implements Fmap-specific classes.
 
 import os
 import pathlib
-from collections.abc import MutableSequence
+from collections.abc import MutableSequence, Sequence
 from dataclasses import asdict
 from typing import (
     TYPE_CHECKING,
@@ -133,10 +133,12 @@ class FmapData(MRICommonMetadata):
         self._description: dict | None = None
 
         # fmap specific metadata fields
-        self.echo_time_1: int | float | None = None
-        self.echo_time_2: int | float | None = None
+        self.echo_time1: int | float | None = None
+        self.echo_time2: int | float | None = None
         self.echo_time: int | float | None = None
         self.units: str | None = None
+
+        self.intended_for: str | Sequence[str] | None = None
 
         self._data: pd.DataFrame | None = None
 
