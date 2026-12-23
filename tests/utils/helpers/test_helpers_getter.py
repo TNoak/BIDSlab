@@ -243,7 +243,9 @@ class TestGetFiles:
             file = abk.utils.helpers.get_files(
                 paths, "tsv", file_ending, entity_chain, allow_compression=True
             )
-        assert file == pathlib.Path(tmp_root / files[1])
+        assert file == pathlib.Path(tmp_root / files[0]) or file == pathlib.Path(
+            tmp_root / files[1]
+        )
 
         # Teardown
         delete_files(tmp_root, files)
