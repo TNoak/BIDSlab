@@ -116,7 +116,7 @@ MOTION_SCHEMAS = {
         "motion_channel_count",
         "ornt_channel_count",
         "pos_channel_count",
-        # "sampling_frequency_effective",
+        # "sampling_frequency_effective", # moved to the run
         "subject_artefact_description",
         "tracked_points_count",
         "vel_channel_count",

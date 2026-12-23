@@ -49,7 +49,6 @@ def generate_task_json(tmp_root):
 
 
 class TestDatatype:
-    # TODO apply commented assertion
     def test_tasks_from_files(self, tmp_root, monkeypatch, generate_task_json):
         # Setup
         files = [
@@ -65,10 +64,6 @@ class TestDatatype:
         generate_task_json(
             filename="sub-0_task-rest_motion.json",
             TaskName="rest",
-        )
-        generate_task_json(  # TODO remove
-            filename="sub-1_task-other_motion.json",
-            TaskName="other",
         )
 
         def mock_get_top_level_entities(self):
@@ -86,7 +81,7 @@ class TestDatatype:
         tasks = datatype.tasks
         assert tasks.pop("task-someTask", None) is not None
         assert tasks.pop("task-rest", None) is not None
-        # assert tasks == {} # TODO apply this assertion
+        assert tasks == {}
 
         # Teardown
         delete_files(tmp_root, files)
